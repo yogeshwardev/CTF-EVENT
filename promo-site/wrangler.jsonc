@@ -3,6 +3,7 @@
   "name": "yogeshwar-websites",
   "compatibility_date": "2026-12-01",
   "assets": { "directory": "./site" },
-  "workers_dev": true,
-  "routes": [{ "pattern": "ctf-simats-glosys.benzo.co.in", "custom_domain": true }]
+  "workers_dev": false,
+  // A route, not a custom domain: the address already has a proxied DNS record, which must stay for the route to work.
+  "routes": [{ "pattern": "ctf-simats-glosys.benzo.co.in/*", "zone_name": "benzo.co.in" }]
 }
