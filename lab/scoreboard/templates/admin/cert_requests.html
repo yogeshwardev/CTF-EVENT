@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Certificate requests{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Certificate requests</h1><div class="sub">Any team can ask. The certificate shows how many challenges it had completed when it asked, and the team can print it once you approve.</div></div>
+  {% if rows|selectattr('status', 'equalto', 'approved')|list %}<div class="actions"><a class="btn ghost" href="{{ url_for('admin_ctf1_certificates') }}" target="_blank">{{ icon('printer', 'sm') }} Print all approved</a></div>{% endif %}</div>
+{% for r in rows %}
+<div class="card">
+  <div class="row"><div style="flex:1"><h2 style="margin:0"><a href="{{ url_for('admin_team_edit', tid=r.team_id) }}">{{ r.team }}</a></h2>
+    <div class="review-meta">asked {{ r.at|t }} · {% if r.then %}<b>{{ r.then.done }} of {{ r.then.total }} challenges</b> when asked ({% for x in r.then.rounds %}{{ x[0] }}: {{ x[1] }}/{{ x[2] }}{{ ', ' if not loop.last }}{% endfor %}){% if r.cur.done != r.then.done %}, now {{ r.cur.done }}{% endif %}{% else %}CTF 1 completion certificate, now {{ r.cur.done }} of {{ r.cur.total }} challenges{% endif %}{% if r.decided_at %} · decided {{ r.decided_at|t }}{% endif %}</div></div>
+    <div class="shrink"><span class="pill {{ {'pending': 'warn', 'approved': 'ok'}.get(r.status, '') }}">{{ {'pending': 'waiting', 'approved': 'approved'}.get(r.status, 'declined') }}</span></div></div>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="team_id" value="{{ r.team_id }}">
+    <label for="n{{ r.team_id }}">Names on the certificate</label><input type="text" id="n{{ r.team_id }}" name="names" maxlength="300" value="{{ r.names }}" placeholder="Only the team name will be printed">
+    {% if r.status == 'pending' %}<label for="m{{ r.team_id }}">Message to the team if you decline (optional)</label><input type="text" id="m{{ r.team_id }}" name="note" maxlength="300">{% elif r.status == 'declined' and r.note %}<p class="muted">Your message: {{ r.note }}</p>{% endif %}
+    <p style="margin-bottom:0;display:flex;gap:8px;flex-wrap:wrap"><button name="action" value="approve" class="green">{{ icon('check', 'sm') }} {{ 'Save names' if r.status == 'approved' else 'Approve' }}</button>
+      {% if r.status == 'pending' %}<button name="action" value="decline" class="ghost">Decline</button>{% elif r.status == 'approved' %}<button name="action" value="reopen" class="ghost">Take back approval</button>{% endif %}
+      <a class="btn ghost" href="{{ url_for('admin_ctf1_certificates', team=r.team_id) }}" target="_blank">Preview</a></p></form>
+</div>
+{% else %}<div class="card empty">{{ icon('award') }}<h2>No requests yet</h2><div>A request appears here when a team asks from its My team page.</div></div>{% endfor %}
+{% endblock %}

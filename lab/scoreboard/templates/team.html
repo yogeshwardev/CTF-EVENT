@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}My team{% endblock %}{% block body %}
+<div class="page-head">
+  <span class="avatar" style="background:{{ team.name|avatarcolor }};width:56px;height:56px;border-radius:16px;font-size:20px">{{ team.name|initials }}</span>
+  <div><h1>{{ team.name }}</h1>{% if team.members %}<div class="sub">{{ team.members }}</div>{% endif %}</div>
+  <div class="actions">{% if certs %}<a class="btn" href="{{ url_for('certificate') }}" target="_blank">{{ icon('award', 'sm') }} Certificate</a>{% endif %}<span class="pill score" style="font-size:16px;padding:6px 14px">{{ total }} pts</span></div>
+</div>
+{% set q = cert.req %}{% set n = cert.now %}{% macro parts(c) %}{% for r in c.rounds %}{{ r[0] }}: {{ r[1] }} of {{ r[2] }}{{ ', ' if not loop.last }}{% endfor %}{% endmacro %}<div class="card" id="ctf1-cert">
+  <div class="card-head">{{ icon('award') }}<h2>Certificate</h2><div class="right">{% if q %}<span class="pill {{ {'pending': 'warn', 'approved': 'ok'}.get(q.status, '') }}">{{ {'pending': 'waiting for approval', 'approved': 'approved'}.get(q.status, 'declined') }}</span>{% else %}<span class="muted" style="font-size:13px">{{ n.done }} of {{ n.total }} challenges done</span>{% endif %}</div></div>
+  {% if q and q.status == 'pending' %}<p class="muted" style="margin:0">Request sent {{ q.at|t }}{% if cert.then %} with {{ cert.then.done }} of {{ cert.then.total }} challenges completed{% endif %}. An organiser will check it, and the certificate will appear here.{% if q.names %} Names: {{ q.names }}.{% endif %}</p>{% endif %}
+  {% if q and q.status == 'approved' %}<p style="margin-top:0">Your certificate is ready{% if cert.then %}. It shows {{ cert.then.done }} of {{ cert.then.total }} challenges{% endif %}.</p><a class="btn" href="{{ url_for('ctf1_cert') }}" target="_blank">{{ icon('printer', 'sm') }} Open certificate</a>{% endif %}
+  {% if q and q.status == 'declined' %}<p style="margin-top:0">An organiser declined the last request{% if q.note %}: {{ q.note }}{% else %}.{% endif %} You can ask again.</p>{% endif %}
+  {% if cert.may_ask %}{% if q and q.status == 'approved' %}<p style="margin:18px 0 0">You have now completed <b>{{ n.done }} of {{ n.total }}</b> challenges, so you can ask for an updated certificate. Save the current one first: it is replaced by the new one.</p>
+  {% else %}<p style="margin-top:0">You have completed <b>{{ n.done }} of {{ n.total }}</b> challenges so far{% if n.rounds %} ({{ parts(n) }}){% endif %}. The certificate shows your count at the moment you ask.</p>{% endif %}
+  <form method="post" action="{{ url_for('ctf1_cert') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="cert-names">Names to print on the certificate, separated by commas</label><input type="text" id="cert-names" name="names" maxlength="300" value="{{ q.names if q else team.members }}" placeholder="Leave empty to print only the team name">
+    <p style="margin-bottom:0"><button{% if q and q.status == 'approved' %} class="ghost"{% endif %}>{{ icon('send', 'sm') }} {{ 'Request updated certificate' if q and q.status == 'approved' else 'Request certificate' }}</button></p></form>{% endif %}
+</div>
+<div class="card">
+  <div class="card-head">{{ icon('award') }}<h2>Badges</h2><div class="right muted" style="font-size:13px">{{ badges|selectattr('got')|list|length }} of {{ badges|length }}</div></div>
+  <div class="badges">{% for b in badges %}<div class="bdg {{ 'got' if b.got }}"><span class="bi">{{ icon(b.icon if b.got else 'lock') }}</span><div><b>{{ b.name }}</b><span>{{ b.how }}</span></div></div>{% endfor %}</div>
+</div>
+<div class="cols">
+  <div class="card">
+    <div class="card-head">{{ icon('terminal') }}<h2>Lab access</h2></div>
+    {% if team.lab_user %}
+    <p class="muted" style="margin-top:0">CTF 1: SSH into the jumpbox from your Kali terminal.</p>
+    <pre>ssh {{ team.lab_user }}@{{ lab_host }} -p {{ ssh_port }}</pre>
+    <div class="stat-line">{{ icon('user', 'sm') }} Username <span class="v mono">{{ team.lab_user }}</span></div>
+    <div class="stat-line">{{ icon('key', 'sm') }} Password <span class="v mono">{{ lab_pw }}</span></div>
+    {% else %}<p class="muted">No lab account assigned. Ask an organiser.</p>{% endif %}
+    <div class="stat-line">{{ icon('globe', 'sm') }} CTF 2 practice website <span class="v"><a href="{{ webapp_url }}" target="_blank" class="mono">{{ webapp_url }}</a></span></div>
+  </div>
+  <div class="card">
+    <div class="card-head">{{ icon('activity') }}<h2>Score history</h2></div>
+    <div class="scroll"><table><tr><th>Time</th><th>Event</th><th class="num">Points</th></tr>
+    {% for e in events|reverse %}<tr><td class="mono dim">{{ e[1]|t }}</td><td>{{ e[3] }}</td><td class="num"><span class="{{ 'tag-ok' if e[2] > 0 else 'tag-bad' }}">{{ '%+d'|format(e[2]) }}</span></td></tr>
+    {% else %}<tr><td colspan="3"><div class="empty">{{ icon('flag') }}<div>Nothing yet. Go capture your first flag!</div></div></td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

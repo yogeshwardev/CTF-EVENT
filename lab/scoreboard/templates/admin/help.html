@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Help desk{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Help desk</h1><div class="sub">Questions from teams. Unanswered ones come first.</div></div></div>
+<div class="card">
+{% for r in rows %}<div class="ticket"><div class="q"><a href="{{ url_for('admin_team_edit', tid=r.team_id) }}"><b>{{ r.team }}</b></a> <span class="mono dim">{{ r.at|t }}</span>{% if r.chal %} <span class="pill">{{ r.chal }}</span>{% endif %}
+  <span class="pill {{ 'warn' if r.status == 'open' else 'ok' if r.status == 'answered' }}" style="float:right">{{ 'waiting' if r.status == 'open' else r.status }}</span><p>{{ r.message }}</p></div>
+  {% if r.reply %}<div class="a"><b>Reply</b> <span class="mono dim">{{ r.replied_at|t }}</span><p>{{ r.reply }}</p></div>{% endif %}
+  {% if r.status == 'open' %}<form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="ticket_id" value="{{ r.id }}">
+    <div><input type="text" name="reply" maxlength="1000" placeholder="Write a reply" aria-label="Reply to {{ r.team }}"></div>
+    <div class="shrink"><button name="action" value="reply">{{ icon('send', 'sm') }} Reply</button> <button name="action" value="close" class="ghost">Close</button></div></form>{% endif %}</div>
+{% else %}<div class="empty">{{ icon('help') }}<div>No questions yet.</div></div>{% endfor %}
+</div>
+{% endblock %}

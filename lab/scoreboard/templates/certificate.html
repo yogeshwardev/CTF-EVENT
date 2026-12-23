@@ -1,0 +1,29 @@
+{%- set issuer = 'Glosys' -%}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Certificate · {{ event_title }}</title>
+<style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; } body { margin: 0; background: #cfd3d9; color: #1b2430; font-family: Georgia, "Times New Roman", "Liberation Serif", serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { font: 14px system-ui, sans-serif; padding: 14px; text-align: center; } .bar button { font: inherit; padding: 9px 20px; background: #123a6b; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+.cert { position: relative; width: 297mm; height: 209mm; margin: 0 auto 16px; background: #fff; padding: 18mm 28mm 18mm; text-align: center; display: flex; flex-direction: column; align-items: center; break-after: page; break-inside: avoid; overflow: hidden; }
+.cert:last-child { break-after: auto; } .cert > * { position: relative; }
+.cert > .frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.top { width: 100%; display: grid; grid-template-columns: 38mm 1fr 38mm; align-items: center; } .top img { height: 32mm; max-width: 38mm; object-fit: contain; } .top > img:first-child { justify-self: start; } .top > img:last-child { justify-self: end; }
+.top .iet { display: block; height: 14mm; margin: 0 auto 4mm; } .inst { font-size: 18pt; font-weight: 700; color: #123a6b; line-height: 1.3; } .ev { font: 500 12.5pt "Segoe UI", system-ui, "DejaVu Sans", sans-serif; color: #48525f; margin-top: 1.5mm; }
+h1 { font-weight: 400; font-size: 40pt; line-height: 1.1; margin: auto 0 0; color: #123a6b; } .rule { width: 46mm; height: .7mm; background: #b08d3c; margin: 4.5mm 0 6mm; }
+p { font-size: 15pt; line-height: 1.55; margin: 0; color: #2c3644; } .nm { font-size: 36pt; font-weight: 700; margin: 2.5mm 0 1.5mm; overflow-wrap: anywhere; line-height: 1.15; max-width: 225mm; } .nm.m { font-size: 24pt; } .nm.l { font-size: 17pt; }
+.mem { font-size: 13pt; color: #48525f; max-width: 215mm; margin-bottom: 1mm; text-wrap: balance; } .mem.l { font-size: 10.5pt; } .res { margin-top: 3mm; } .res b { color: #123a6b; } .per { font: 11.5pt "Segoe UI", system-ui, "DejaVu Sans", sans-serif; color: #48525f; }
+.foot { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 14mm; font: 10.5pt "Segoe UI", system-ui, "DejaVu Sans", sans-serif; color: #2c3644; } .foot .line { border-top: .3mm solid #1b2430; padding-top: 2mm; } .foot b { display: block; font-size: 11pt; color: #1b2430; font-weight: 600; }
+.iss span { display: block; color: #48525f; } .iss strong { display: block; font: 700 25pt/1.2 "Segoe UI", system-ui, "DejaVu Sans", sans-serif; color: #123a6b; } .iss small { font-size: 10.5pt; color: #48525f; }
+@media print { .bar { display: none; } body { background: #fff; } .cert { margin: 0; } }
+</style></head><body>
+<div class="bar"><button onclick="print()">Print or save as PDF</button></div>
+{% for t in rows %}{% set win = not ctf1 and t.rank <= 3 and t.score > 0 %}<section class="cert">
+  <svg class="frame" viewBox="0 0 297 209" aria-hidden="true" fill="none"><rect x="7" y="7" width="283" height="195" stroke="#123a6b" stroke-width="1.5"/><path d="M25.5 10.5H271.500L286.500 25.500V183.500L271.500 198.500H25.500L10.500 183.500V25.500Z" stroke="#b08d3c" stroke-width=".5"/>
+    {% for tr in ('', 'translate(297 0) scale(-1 1)', 'translate(0 209) scale(1 -1)', 'translate(297 209) scale(-1 -1)') %}<g transform="{{ tr }}"><path d="M6.3 6.3h17.7l-17.7 17.7z" fill="#123a6b"/></g>{% endfor %}</svg>
+  <div class="top"><img src="{{ asset('logos/sse.png') }}" alt="Engineer to Excel logo"><div><img class="iet" src="{{ asset('logos/iet.png') }}" alt="IET logo"><div class="inst">Saveetha Institute of Medical<br>and Technical Sciences</div><div class="ev">{{ event_title }}</div></div><img src="{{ asset('logos/simats.png') }}" alt="Saveetha Institute of Medical and Technical Sciences logo"></div>
+  <h1>Certificate of {{ ('Completion' if not t.count or t.count.full else 'Participation') if ctf1 else 'Achievement' if win else 'Participation' }}</h1><div class="rule"></div>
+  <p>This certificate is presented to team</p><div class="nm{{ ' l' if t.name|length > 44 else (' m' if t.name|length > 24) }}">{{ t.name }}</div>{% if t.members %}<div class="mem{{ ' l' if t.members|length > 100 }}">{{ t.members }}</div>{% endif %}
+  <p class="res">{% if ctf1 and t.count and t.count.done %}for completing <b>{{ t.count.done }} of {{ t.count.total }} challenges</b><br>in the Capture the Flag competition, as of {{ t.asof }}.<br><span class="per">{% for r in t.count.rounds %}{{ r[0] }}: {{ r[1] }} of {{ r[2] }}{{ ' &nbsp;·&nbsp; '|safe if not loop.last }}{% endfor %}</span>{% elif ctf1 and t.count %}for taking part in the Capture the Flag competition.{% elif ctf1 %}for completing every task in <b>{{ ctf1 }}</b><br>of the Capture the Flag competition.{% elif win %}for securing <b>rank {{ t.rank }} of {{ t.total }}</b> in the Capture the Flag competition,<br>with <b>{{ t.score }} points</b> and {{ t.solves }} flag{{ '' if t.solves == 1 else 's' }} captured.{% else %}for taking part in the Capture the Flag competition,<br>finishing with <b>{{ t.score }} points</b> and {{ t.solves }} flag{{ '' if t.solves == 1 else 's' }} captured.{% endif %}</p>
+  <div class="foot"><div class="line"><b>Faculty coordinator</b>SIMATS</div><div class="iss"><span>Issued by</span><strong>{{ issuer }}</strong><small>{{ t.date or today }}</small></div><div class="line"><b>Authorised signatory</b>{{ issuer }}</div></div></section>
+{% else %}<p style="text-align:center">No teams to show.</p>{% endfor %}
+</body></html>

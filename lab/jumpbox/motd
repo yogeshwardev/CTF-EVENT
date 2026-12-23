@@ -1,0 +1,13 @@
+
+  ==============================================================
+     KALI LINUX CYBERSECURITY WORKSHOP  -  CTF 1 : FIND THE FLAG
+  ==============================================================
+   You are on the JUMPBOX. The practice machine is somewhere on
+   the lab network attached to this box.
+
+   Start here:   cat ~/README.txt
+
+   Rules: test ONLY the practice machine. Do not touch other
+   teams' accounts or the scoreboard server. Have fun!
+  ==============================================================
+

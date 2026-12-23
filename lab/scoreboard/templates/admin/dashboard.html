@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Dashboard{% endblock %}{% block body %}
+<div class="page-head">
+  <div><h1>Organiser dashboard</h1><div class="sub">Control the rounds and keep an eye on the room.</div></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('admin_teams') }}">{{ icon('plus', 'sm') }} Create teams</a><a class="btn" href="{{ url_for('scoreboard', tv=1) }}" target="_blank">{{ icon('tv', 'sm') }} Projector view</a></div>
+</div>
+<div class="stats">
+  <a class="stat" href="{{ url_for('admin_teams') }}"><span class="si">{{ icon('users') }}</span><div><div class="n">{{ stats.teams }}</div><div class="l">Teams</div></div></a>
+  <a class="stat" href="{{ url_for('admin_monitor') }}"><span class="si g">{{ icon('activity') }}</span><div><div class="n">{{ stats.online }}</div><div class="l">Online now</div></div></a>
+  <a class="stat" href="{{ url_for('admin_matrix') }}"><span class="si g">{{ icon('flag') }}</span><div><div class="n">{{ stats.solves }}</div><div class="l">Flags captured</div></div></a>
+  <a class="stat" href="{{ url_for('admin_monitor') }}"><span class="si">{{ icon('send') }}</span><div><div class="n">{{ stats.subs }}</div><div class="l">Submissions</div></div></a>
+  <a class="stat" href="{{ url_for('admin_reviews') }}"><span class="si y">{{ icon('review') }}</span><div><div class="n">{{ stats.pending }}</div><div class="l">Pending reviews</div></div></a>
+</div>
+{% if frozen %}<div class="frozen">{{ icon('snow', 'sm') }} Public scoreboard frozen since {{ frozen|t }}. <a href="{{ url_for('admin_settings') }}" style="margin-left:auto">Unfreeze →</a></div>{% endif %}
+<div class="card">
+  <div class="card-head">{{ icon('layers') }}<h2>Rounds</h2><div class="right muted" style="font-size:13px">Hidden → Open (live) → Closed</div></div>
+  <div class="round-ctl">
+    {% for r in rounds %}
+    <div class="rc {{ 'is-open' if r.state == 'open' }}">
+      <div class="row" style="flex-wrap:nowrap"><span class="level l{{ loop.index if loop.index <= 3 else 3 }} shrink">Level {{ loop.index }}</span><span class="shrink" style="margin-left:auto"><span class="state {{ r.state }}">{{ 'live' if r.state == 'open' else r.state }}</span></span></div>
+      <div class="name">{{ r.name }}</div>
+      <div class="muted" style="font-size:13px">{{ r.n }} challenges · {{ r.pts }} points</div>
+      {% if r.state == 'open' %}<div class="tctl">{% if r.ends_at %}<span class="pill timer" data-ends="{{ r.ends_at }}">{{ icon('clock', 'sm') }} closes in <b></b></span>{% else %}<span class="muted" style="font-size:13px">No timer</span>{% endif %}
+        {% for m, lab in [(5, '+5 min'), (15, '+15'), (-5, '−5')] + ([(0, 'Stop timer')] if r.ends_at else []) %}{% if m > 0 or r.ends_at %}<form method="post" action="{{ url_for('admin_challenges') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="dashboard">
+        <input type="hidden" name="action" value="round_timer"><input type="hidden" name="round_id" value="{{ r.id }}"><input type="hidden" name="minutes" value="{{ m }}"><button class="sm ghost">{{ lab }}</button></form>{% endif %}{% endfor %}</div>{% endif %}
+      <div class="acts">{% for st, label, cls, ic in [('open','Open','green','play'),('closed','Close','red','stop'),('hidden','Hide','ghost','eye')] %}{% if r.state != st %}
+        <form method="post" action="{{ url_for('admin_challenges') }}" class="inline"{% if st == 'open' %} data-confirm="Open {{ r.name }} for all teams?"{% endif %}><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="round_state"><input type="hidden" name="round_id" value="{{ r.id }}"><input type="hidden" name="state" value="{{ st }}"><input type="hidden" name="back" value="dashboard">
+        {% if st == 'open' %}<input type="number" name="minutes" min="1" max="1440" class="mins" placeholder="min" title="Close by itself after this many minutes (leave empty for no timer)" aria-label="Minutes until the round closes">{% endif %}
+        <button class="sm {{ cls }}">{{ icon(ic, 'sm') }} {{ label }}</button></form>{% endif %}{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+  <div class="card" id="monitor">
+    <div class="card-head">{{ icon('send') }}<h2>Latest submissions</h2><div class="right"><a href="{{ url_for('admin_monitor') }}" class="btn ghost sm">Open monitor</a></div></div>
+    <div class="scroll" style="max-height:330px"><table id="m-subs" class="nowrap"><thead><tr><th>Time</th><th>Team</th><th>Challenge</th><th>Submitted</th><th>Result</th><th>IP</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card"><div class="card-head">{{ icon('target') }}<h2>Where teams are stuck</h2><div class="right muted" style="font-size:13px">most unsolved attempts first</div></div>
+    <div class="table-wrap"><table><thead><tr><th>Challenge</th><th>Round</th><th class="num">Tried</th><th class="num">Solved</th><th class="num">Wrong tries</th></tr></thead><tbody>
+    {% for x in hard %}<tr><td><a href="{{ url_for('admin_challenge_edit', cid=x.id) }}">{{ x.title }}</a></td><td class="muted">{{ x.round }}</td><td class="num">{{ x.tried }}</td><td class="num">{{ x.solved }}</td><td class="num">{{ x.wrong }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No submissions yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="cols">
+    <div class="card">
+      <div class="card-head">{{ icon('zap') }}<h2>Quick actions</h2></div>
+      <div class="quick">
+        <a href="{{ url_for('admin_teams') }}">{{ icon('users') }}<span>Create teams<small>single, bulk or auto</small></span></a>
+        <a href="{{ url_for('admin_print') }}" target="_blank">{{ icon('printer') }}<span>Print slips<small>logins for every team</small></span></a>
+        <a href="{{ url_for('admin_settings') }}">{{ icon('megaphone') }}<span>Announce<small>banner to all teams</small></span></a>
+        <a href="{{ url_for('admin_certificates') }}" target="_blank">{{ icon('award') }}<span>Certificates<small>one page per team</small></span></a>
+        <a href="{{ url_for('admin_backup') }}">{{ icon('database') }}<span>Backup<small>download the database</small></span></a>
+        <a href="{{ url_for('admin_export', what='scoreboard') }}">{{ icon('download') }}<span>Export results<small>scoreboard CSV</small></span></a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">{{ icon('clock') }}<h2>Running the day</h2></div>
+      <ol class="steps">
+        <li>Before 10:15: create teams, print and hand out slips.</li>
+        <li>10:15 <b>Open</b> CTF 1 → 10:45 <b>Close</b>.</li>
+        <li>13:15 <b>Open</b> CTF 2 → 13:45 <b>Close</b>, then grade remedies.</li>
+        <li>14:05 <b>Open</b> CTF 3 → 14:30 <b>Close</b>, then grade findings.</li>
+        <li>Gave a verbal hint? Teams → <b>−5 hint</b>.</li>
+      </ol>
+    </div>
+</div>
+{% endblock %}

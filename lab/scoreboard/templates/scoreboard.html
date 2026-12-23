@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Leaderboard{% endblock %}{% block bodyclass %}{{ 'tv' if tv else 'wide' }}{% endblock %}{% block body %}
+<div class="tv-bar">
+  <span class="brand"><span class="logo">{{ icon('shield') }}</span></span>
+  <span class="title">{{ event_title }}</span>
+  <span id="live-round"></span>
+  <span class="pill timer js-timer" hidden>{{ icon('clock') }} <span class="tl"></span> <b></b></span>
+  <span class="clock" id="clock"></span>
+</div>
+<div class="flash" id="tv-announce" style="display:none;margin-bottom:18px;animation:none"></div>
+<div class="page-head">
+  <div><h1>{{ icon('trophy', 'lg') }} Leaderboard</h1><div class="sub">Live scores · updates every 5 seconds <span id="live-round-sub"></span></div></div>
+  <div class="actions">{% if not tv %}<a class="btn ghost sm" href="{{ url_for('scoreboard', tv=1) }}" target="_blank">{{ icon('tv', 'sm') }} Projector mode</a>{% endif %}</div>
+</div>
+<div class="tabs" role="tablist">
+  <button class="active" data-round="">Overall</button>
+  {% for r in rounds %}<button data-round="{{ r.id }}">{{ r.name.split('(')[0].strip() }}</button>{% endfor %}
+</div>
+<div id="frozen" class="frozen" style="display:none"></div>
+<div class="podium" id="podium"></div>
+<div class="cols">
+  <div class="card" style="padding:8px 10px">
+    <table class="board" id="board" data-live="{{ '1' if admin else '0' }}">
+      <thead><tr><th>Rank</th><th>Team</th><th class="num">Solves</th><th class="bar">Progress</th><th class="num">Points</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    {% if admin %}<p class="muted" style="font-size:12.5px;margin:10px 12px">Admin view shows live scores even when the public board is frozen.</p>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head">{{ icon('activity') }}<h3>Score over time</h3><div class="right muted" style="font-size:12.5px">top 8 teams</div></div>
+    <div id="chart" class="chart-wrap"></div>
+    <div class="card-head" style="margin-top:26px">{{ icon('zap') }}<h3>Latest captures</h3></div>
+    <ul class="feed" id="feed"></ul>
+  </div>
+</div>
+{% endblock %}

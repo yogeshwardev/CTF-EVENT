@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Team credential slips</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<style>html,body{background:#fff;color:#000}main{max-width:900px}</style></head><body><main>
+<div class="noprint" style="margin:14px 0"><button onclick="window.print()">🖨 Print</button> <span style="color:#555">Cut along the dashed lines. {{ teams|length }} teams.</span></div>
+<div class="slips">
+{% for t in teams %}
+<div class="slip">
+  <h3>{{ event_title }}</h3>
+  <table>
+    <tr><td>Team</td><td><b>{{ t.name }}</b></td></tr>
+    {% if t.members %}<tr><td>Members</td><td>{{ t.members }}</td></tr>{% endif %}
+    <tr><td>Scoreboard</td><td><code>{{ scoreboard_url }}</code></td></tr>
+    <tr><td>Password</td><td><code>{{ t.password_plain }}</code></td></tr>
+    {% if t.lab_user %}<tr><td>Lab SSH</td><td><code>ssh {{ t.lab_user }}@{{ lab_host }} -p {{ ssh_port }}</code></td></tr>
+    <tr><td>Lab password</td><td><code>{{ lab_pw(t.lab_user) }}</code></td></tr>{% endif %}
+    <tr><td>Website</td><td><code>{{ webapp_url }}</code></td></tr>
+  </table>
+  <p style="font-size:12px;margin:8px 0 0">Test only the lab machines. Flags look like FLAG{...}. Hints cost 5 points.</p>
+</div>
+{% endfor %}
+</div></main></body></html>

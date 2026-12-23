@@ -1,0 +1,11 @@
+/team / 302
+/login / 302
+/challenges / 302
+/challenge/* / 302
+/scoreboard / 302
+/guide / 302
+/help / 302
+/certificate / 302
+/certificate/* / 302
+/admin / 302
+/admin/* / 302

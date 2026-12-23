@@ -1,0 +1,185 @@
+{
+  "rounds": [
+    {
+      "name": "CTF 1 · Find the Flag (Basic)",
+      "state": "hidden",
+      "description": "Terminal, ping, ip, Nmap and Wireshark. Log in to the lab jumpbox from your Kali terminal:\n```\nssh [[LAB_USER]]@[[LAB_HOST]] -p [[SSH_PORT]]\n```\nYour lab password is on the **My team** page. Then run `cat ~/README.txt`.",
+      "challenges": [
+        {
+          "title": "Hidden in plain sight",
+          "category": "Linux terminal",
+          "points": 10,
+          "description": "On the jumpbox, a flag is hidden somewhere inside `~/workshop/notes`.\n\nA plain `ls` doesn't show everything. Find the hidden file and read it with `cat`.",
+          "flags": ["FLAG{h1dd3n_f1l3s_st4rt_w1th_4_d0t}"],
+          "hints": [{"content": "On Linux, files whose names start with a dot (.) are hidden. Try `ls -la ~/workshop/notes`.", "cost": 5}]
+        },
+        {
+          "title": "Where is the practice machine?",
+          "category": "Network basics",
+          "points": 15,
+          "description": "The jumpbox is connected to a private lab network. Exactly one **practice machine** lives on that network too.\n\nFind its IP address.\n\nSubmit it as `FLAG{ip}`, for example `FLAG{10.0.0.5}`.",
+          "flags": ["FLAG{10.10.50.77}"],
+          "hints": [
+            {"content": "`ip a` shows the jumpbox's own address and its network size (look for something like `/24`).", "cost": 5},
+            {"content": "A ping sweep lists every live host on a network: `nmap -sn 10.10.50.0/24`. Ignore your own address.", "cost": 5}
+          ]
+        },
+        {
+          "title": "Count the open doors",
+          "category": "Nmap",
+          "points": 15,
+          "description": "How many **TCP ports** are open on the practice machine?\n\nSubmit the number, for example `FLAG{3}`.",
+          "flags": ["FLAG{5}"],
+          "hints": [{"content": "`nmap -p- <practice-ip>` scans all 65,535 TCP ports. Count the lines that say `open`.", "cost": 5}]
+        },
+        {
+          "title": "Read the welcome message",
+          "category": "Services",
+          "points": 20,
+          "description": "Services often greet you with a **banner** that reveals more than it should. One of the practice machine's services greets visitors with a flag.\n\nConnect to the services and read what they say.",
+          "flags": ["FLAG{b4nn3r_gr4bb1ng_r3v34ls_s3cr3ts}"],
+          "hints": [{"content": "Try `nc <practice-ip> 21` (FTP). Netcat simply prints whatever the service sends first. `nmap -sV` also shows banners.", "cost": 5}]
+        },
+        {
+          "title": "Sniffed login",
+          "category": "Wireshark",
+          "points": 20,
+          "description": "We recorded traffic on the lab network. Someone **successfully** logged in to an FTP server over an unencrypted connection.\n\nOpen the capture in Wireshark on Kali. Which **username** did they log in with?\n\nSubmit it as `FLAG{username}`.\n\n**Why it matters:** FTP and Telnet send usernames and passwords as plain text.",
+          "flags": ["FLAG{svc_backup}"],
+          "files": ["ctf1_login_capture.pcap"],
+          "hints": [{"content": "Type `ftp` in Wireshark's display filter bar, or right-click an FTP packet → Follow → TCP Stream. Check which login got `230 Login successful`.", "cost": 5}]
+        },
+        {
+          "title": "Locked out",
+          "category": "Permissions",
+          "points": 20,
+          "description": "`~/workshop/locked/flag.txt` belongs to you, but `cat` says **Permission denied**.\n\nCorrect the file's permissions, then read it.",
+          "flags": ["FLAG{chm0d_f1x3s_p3rm1ss10ns}"],
+          "hints": [{"content": "`ls -l ~/workshop/locked` shows `----------`: nobody may read it. As the owner, you can give yourself read permission with `chmod u+r <file>`.", "cost": 5}]
+        }
+      ]
+    },
+    {
+      "name": "CTF 2 · Break the Practice Website (Intermediate)",
+      "state": "hidden",
+      "description": "Target: the ByteBazaar practice website at [[WEBAPP_URL]] (only this site!). Tools: Nikto, Gobuster, Burp Suite, sqlmap and John the Ripper.\n\n**Bonus:** after solving each challenge, state the **remedy** to earn up to +5 extra points.",
+      "challenges": [
+        {
+          "title": "Outdated server",
+          "category": "Recon · Nikto",
+          "points": 15,
+          "bonus_points": 5,
+          "bonus_prompt": "What should the site owner do about an outdated web server that advertises its version?",
+          "description": "Web servers often reveal their software and version in HTTP response headers, and old versions have known weaknesses.\n\nWhat **version number** of web server software does [[WEBAPP_URL]] claim to run?\n\nSubmit the version, for example `FLAG{1.2.3}`.",
+          "flags": ["FLAG{2.4.29}", "FLAG{Apache/2.4.29}", "FLAG{Apache 2.4.29}", "FLAG{Apache2.4.29}", "FLAG{Apache/2.4.29 (Ubuntu)}"],
+          "hints": [{"content": "`curl -I [[WEBAPP_URL]]` shows only the headers; look at `Server:`. `nikto -h [[WEBAPP_URL]]` reports it too.", "cost": 5}]
+        },
+        {
+          "title": "The unlinked page",
+          "category": "Gobuster",
+          "points": 20,
+          "bonus_points": 5,
+          "bonus_prompt": "How should the site owner protect files and folders that are not meant to be public?",
+          "description": "No link on the site points to it, but a forgotten folder still sits on the server. \"Nobody will guess the URL\" is not security.\n\nFind the hidden folder and the flag inside it.",
+          "flags": ["FLAG{h1dd3n_d1r3ct0r13s_4r3_n0t_s3cur1ty}"],
+          "hints": [{"content": "`gobuster dir -u [[WEBAPP_URL]] -w /usr/share/wordlists/dirb/common.txt`. Then open what it finds in the browser.", "cost": 5}]
+        },
+        {
+          "title": "Name your own price",
+          "category": "Burp Suite",
+          "points": 20,
+          "bonus_points": 5,
+          "bonus_prompt": "How should the shop decide the price of an item?",
+          "description": "Your wallet holds 100 coins. The **Golden Flag** in the shop costs 5000.\n\nThe browser sends more to the server than you might think. Change a request value and buy the Golden Flag anyway.",
+          "flags": ["FLAG{n3v3r_trust_th3_cl13nt_pr1c3}"],
+          "hints": [{"content": "In Burp Suite turn Intercept on, click **Buy now** on the Golden Flag, and look at the POST body: `item_id=4&price=5000`. Edit it before forwarding.", "cost": 5}]
+        },
+        {
+          "title": "Who needs a password?",
+          "category": "SQL injection · sqlmap",
+          "points": 25,
+          "bonus_points": 5,
+          "bonus_prompt": "What is the correct fix for SQL injection in the login form?",
+          "description": "Log in to the site's **admin** account without knowing its password. The secret admin token appears on the dashboard.\n\nThe login form builds its SQL query by gluing your input into a string.",
+          "flags": ["FLAG{sql_1nj3ct10n_byp4ss3s_l0g1n}"],
+          "hints": [
+            {"content": "Type a single quote `'` as the username and read the error. It shows you the full SQL query.", "cost": 5},
+            {"content": "Comment out the password check: username `admin' -- ` (note the space after the dashes), any password. Or try `sqlmap -u \"[[WEBAPP_URL]]/login?username=a&password=b\" -p username`.", "cost": 5}
+          ]
+        },
+        {
+          "title": "Crack the hash",
+          "category": "John the Ripper",
+          "points": 20,
+          "bonus_points": 5,
+          "bonus_prompt": "How should websites store passwords, and what else protects accounts with weak passwords?",
+          "description": "We found a website user's password hash (an unsalted MD5) in `hashes.txt`.\n\nRecover the original password.\n\nSubmit it as `FLAG{password}`.",
+          "flags": ["FLAG{butterfly}"],
+          "files": ["hashes.txt"],
+          "hints": [{"content": "Unzip the wordlist first: `sudo gunzip /usr/share/wordlists/rockyou.txt.gz`. Then run `john --format=raw-md5 --wordlist=/usr/share/wordlists/rockyou.txt hashes.txt` and `john --show --format=raw-md5 hashes.txt`.", "cost": 5}]
+        }
+      ]
+    },
+    {
+      "name": "CTF 3 · Defender's Challenge (Advanced)",
+      "state": "hidden",
+      "description": "**Scenario:** on 19 Dec 2026 the practice server **192.168.56.101** was attacked. You are the security team. Download the evidence:\n- `defender_traffic.pcap`: network capture (Wireshark)\n- `access.log`: web server log\n- `auth.log`: system authentication log\n- `wazuh_alerts.json`: Wazuh alerts, one JSON object per line\n- `finding_template.md`: template for your one-page finding\n\nUseful tools: Wireshark, `grep`, `head`, `sort`, `uniq -c`, `less`.",
+      "challenges": [
+        {
+          "title": "The loudest scanner",
+          "category": "Traffic analysis",
+          "points": 15,
+          "description": "Several hosts port-scanned 192.168.56.101. Which **source IP** probed the most **different ports**?\n\nSubmit it as `FLAG{ip}`.\n\nCareful: the host that sent the most packets is not necessarily the one that scanned the most ports.",
+          "flags": ["FLAG{192.168.56.66}"],
+          "files": ["defender_traffic.pcap"],
+          "hints": [{"content": "A scan probe is a SYN without ACK: filter `tcp.flags.syn==1 && tcp.flags.ack==0`. To count distinct ports per source in a terminal: `tshark -r defender_traffic.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e ip.src -e tcp.dstport | sort -u | cut -f1 | uniq -c`", "cost": 5}]
+        },
+        {
+          "title": "First hidden page",
+          "category": "Log analysis",
+          "points": 15,
+          "description": "The attacker (the IP from *The loudest scanner*) ran a directory brute-force tool against the website.\n\nWhat is the **first** hidden page it discovered that returned HTTP **200**?\n\nSubmit the path, for example `FLAG{/secret}`.",
+          "flags": ["FLAG{/backups}", "FLAG{/backups/}"],
+          "files": ["access.log"],
+          "hints": [{"content": "Brute-force tools leave their name in the User-Agent. Try `grep gobuster access.log | grep '\" 200 '`.", "cost": 5}]
+        },
+        {
+          "title": "First contact",
+          "category": "Log analysis",
+          "points": 15,
+          "description": "At what time did the attacker's IP make its **first request** to the web server?\n\nSubmit the server time as `FLAG{HH:MM:SS}`.",
+          "flags": ["FLAG{10:06:45}"],
+          "files": ["access.log"],
+          "hints": [{"content": "`grep 192.168.56.66 access.log | head -1`", "cost": 5}]
+        },
+        {
+          "title": "Build the timeline",
+          "category": "Incident timeline",
+          "points": 20,
+          "description": "Put these five events in the order they happened. Use all the evidence files to find each event's time.\n\n- **P**: SQL injection login bypass on the website\n- **Q**: a new local user account was created\n- **R**: port scan of 192.168.56.101 by the attacker\n- **S**: directory brute-force against the website\n- **T**: root shell opened through the backdoored FTP service (port 6200)\n\nSubmit the letters from first to last, for example `FLAG{ABCDE}`. Note the times as well; you need them for your finding.",
+          "flags": ["FLAG{RSPTQ}", "FLAG{R,S,P,T,Q}", "FLAG{R-S-P-T-Q}", "FLAG{R S P T Q}", "FLAG{R>S>P>T>Q}"],
+          "files": ["defender_traffic.pcap", "access.log", "auth.log", "wazuh_alerts.json"],
+          "hints": [{"content": "Wazuh already raised an alert for most of these events. `grep -o '\"timestamp\": \"[^\"]*\".*\"description\": \"[^\"]*\"' wazuh_alerts.json` lists times next to descriptions. For the port scan, check the first SYN from the attacker in Wireshark.", "cost": 5}]
+        },
+        {
+          "title": "Find the Wazuh alert",
+          "category": "Wazuh",
+          "points": 15,
+          "description": "Wazuh raised its **highest-severity** alert when the attacker got a root shell on the server.\n\nFind that alert and submit its **rule ID**, for example `FLAG{12345}`.",
+          "flags": ["FLAG{100201}"],
+          "files": ["wazuh_alerts.json"],
+          "hints": [{"content": "Every alert has `\"rule\": {\"level\": N, ...}`. The higher the level, the more serious the alert. Try `grep '\"level\": 1[2-5]' wazuh_alerts.json`.", "cost": 5}]
+        },
+        {
+          "title": "Write the finding",
+          "category": "Reporting",
+          "points": 20,
+          "kind": "manual",
+          "description": "Write a **one-page security finding** about the most serious problem you found, using `finding_template.md`.\n\nIt must state:\n- **Evidence**: times, IPs, log lines and alerts\n- **Risk** rating\n- **Impact**\n- **Remedy**\n\nPaste it in the box or upload a PDF/DOCX. Organisers award up to 20 points: 5 each for evidence, risk, impact and remedy.",
+          "files": ["finding_template.md"],
+          "hints": []
+        }
+      ]
+    }
+  ]
+}

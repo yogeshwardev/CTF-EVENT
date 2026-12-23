@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Error{% endblock %}{% block body %}
+<div class="card empty" style="max-width:560px;margin:60px auto">{{ icon('shield') }}<h1 style="font-size:44px;margin:4px 0">{{ e.code }}</h1><h2>{{ e.name }}</h2><p class="muted">{{ msg or e.description }}</p><p><a class="btn" href="/">{{ icon('home', 'sm') }} Back home</a></p></div>
+{% endblock %}

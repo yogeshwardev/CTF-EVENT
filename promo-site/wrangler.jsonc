@@ -1,0 +1,8 @@
+{
+  // Static page on Cloudflare: npx wrangler@4 deploy (run inside promo-site)
+  "name": "yogeshwar-websites",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  "workers_dev": true,
+  "routes": [{ "pattern": "ctf-simats-glosys.benzo.co.in", "custom_domain": true }]
+}

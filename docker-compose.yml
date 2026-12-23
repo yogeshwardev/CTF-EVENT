@@ -1,0 +1,102 @@
+# Kali Linux Cybersecurity Workshop - CTF platform
+#   scoreboard  http://<LAB_HOST>:8000      teams + admin panel + leaderboard
+#   webapp      http://<LAB_HOST>:8081      CTF 2 vulnerable practice website
+#   jumpbox     ssh labNN@<LAB_HOST> -p 2222 CTF 1 terminal (reaches the practice machine)
+#   target      10.10.50.77 (internal only) CTF 1 practice machine
+
+x-common: &common
+  restart: unless-stopped
+  logging: {driver: json-file, options: {max-size: "20m", max-file: "3"}}   # logs can never fill the disk
+  ulimits: {nofile: {soft: 65536, hard: 65536}}
+
+services:
+  scoreboard:
+    <<: *common
+    build: ./lab/scoreboard
+    mem_limit: ${SCOREBOARD_MEM:-2g}
+    cpu_shares: 4096                    # the scoreboard wins when players scan and brute-force
+    ports: ["${SCOREBOARD_PORT:-8000}:8000"]
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      WEB_WORKERS: ${WEB_WORKERS:-4}
+      WEB_THREADS: ${WEB_THREADS:-8}
+    volumes: ["ctfdata:/data"]
+    networks: [edge]
+
+  webapp:
+    <<: *common
+    build: ./lab/webapp
+    mem_limit: ${WEBAPP_MEM:-1g}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/', timeout=8)"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+    ports: ["${WEBAPP_PORT:-8081}:80"]
+    networks: [edge]
+    pids_limit: 512
+
+  jumpbox:
+    <<: *common
+    build: ./lab/jumpbox
+    mem_limit: ${JUMPBOX_MEM:-1g}
+    volumes: ["jumphome:/home", "jumpkeys:/etc/ssh/keys"]   # players' files and the server's identity survive a rebuild
+    healthcheck:
+      test: ["CMD", "timeout", "6", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/22; read -r -n 3 b <&3; [ \"$$b\" = SSH ]"]
+      interval: 20s
+      timeout: 8s
+      retries: 3
+      start_period: 60s
+    hostname: jumpbox
+    ports: ["${LAB_SSH_PORT:-2222}:22"]
+    environment:
+      LAB_SECRET: ${LAB_SECRET:?set LAB_SECRET in .env}
+      LAB_USERS: ${LAB_USERS:-40}
+      TZ: ${TZ:-Asia/Kolkata}
+    networks:
+      edge: {}
+      labnet:
+        ipv4_address: 10.10.50.10
+    pids_limit: 8192
+
+  target:
+    <<: *common
+    build: ./lab/target
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; s = socket.create_connection(('127.0.0.1', 21), 5); s.settimeout(5); assert s.recv(3) == b'220'"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+    container_name: practice-machine     # shows up as "practice-machine" in nmap's reverse DNS
+    hostname: practice-machine
+    networks:
+      labnet:
+        ipv4_address: 10.10.50.77
+    pids_limit: 512
+
+  tunnel:
+    # Cloudflare Tunnel -> https://ctf-simats-glosys.benzo.co.in (scoreboard only). Needs internet.
+    # Started only with the "public" profile (COMPOSE_PROFILES=public in .env).
+    <<: *common
+    image: cloudflare/cloudflared:latest
+    profiles: [public]
+    deploy: {replicas: 2}                # two connectors: if one drops, visitors do not notice
+    command: tunnel --no-autoupdate --protocol http2 --config /etc/cloudflared/config.yml run
+    volumes: ["./cloudflared:/etc/cloudflared:ro"]
+    depends_on: [scoreboard]
+    networks: [edge]
+
+networks:
+  edge: {}
+  labnet:
+    internal: true          # no route to the host, the scoreboard or the internet
+    ipam:
+      config:
+        - subnet: 10.10.50.0/24
+
+volumes:
+  ctfdata: {}
+  jumphome: {}
+  jumpkeys: {}

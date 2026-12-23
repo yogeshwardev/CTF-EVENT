@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Login{% endblock %}{% block body %}
+<div class="card" style="max-width:420px;margin:0 auto">
+<h1>Customer login</h1>
+{% if error %}<div class="alert err">{{ error }}{% if query %}<br><small>Query: <code>{{ query }}</code></small>{% endif %}</div>{% endif %}
+<form method="post" action="/login">
+  <label>Username</label><input type="text" name="username" autocomplete="off">
+  <label>Password</label><input type="password" name="password">
+  <button type="submit">Sign in</button>
+</form>
+<p style="color:#8a92a6;font-size:13px;margin-top:16px">Workshop practice account: <code>student</code> (password: ask your hash cracker)</p>
+</div>
+{% endblock %}

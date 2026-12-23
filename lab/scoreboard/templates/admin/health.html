@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Server health{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Server health</h1><div class="sub">Updates every 5 seconds. A watchdog restarts any part that stops answering.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('admin_backup') }}">{{ icon('download', 'sm') }} Download backup</a></div></div>
+{% macro meter(id, label, pct, text) %}<div class="card meter" id="{{ id }}"><div class="kpi"><div class="label">{{ label }}</div><div class="value"><span class="p">{{ pct }}</span><small>%</small></div></div>
+  <div class="progress"><span class="{{ 'hot' if pct >= 85 }}" style="width:{{ pct }}%"></span></div><div class="muted t">{{ text }}</div></div>{% endmacro %}
+<div class="meters" id="health">
+  {{ meter('h-cpu', 'Processor load', h.cpu_pct, 'load %.2f on %d cores'|format(h.load, h.cpus)) }}
+  {{ meter('h-mem', 'Memory', (100 * h.mem_used / h.mem_total)|round|int if h.mem_total else 0, size(h.mem_used) ~ ' of ' ~ size(h.mem_total)) }}
+  {{ meter('h-disk', 'Disk', (100 * h.disk_used / h.disk_total)|round|int if h.disk_total else 0, size(h.disk_used) ~ ' of ' ~ size(h.disk_total)) }}
+</div>
+<div class="card"><div class="card-head">{{ icon('database') }}<h2>Scoreboard</h2></div>
+  <div class="stat-line">{{ icon('users', 'sm') }} Teams online <span class="v" id="h-online">{{ h.online }}</span></div>
+  <div class="stat-line">{{ icon('send', 'sm') }} Submissions in the last minute <span class="v" id="h-subs">{{ h.subs_min }}</span></div>
+  <div class="stat-line">{{ icon('zap', 'sm') }} Database answer time <span class="v" id="h-db">{{ h.db_ms }} ms</span></div>
+  <div class="stat-line">{{ icon('database', 'sm') }} Database size <span class="v" id="h-size">{{ size(h.db_size) }}</span></div>
+  <div class="stat-line">{{ icon('clock', 'sm') }} Server running for <span class="v">{{ (h.uptime // 3600)|int }} h {{ ((h.uptime % 3600) // 60)|int }} min</span></div>
+  <div class="stat-line">{{ icon('shield', 'sm') }} Last automatic backup <span class="v" id="h-backup">{% if h.last_backup %}{{ h.last_backup|t }}{% else %}<span class="warn">none yet</span>{% endif %}</span></div>
+</div>
+{% endblock %}

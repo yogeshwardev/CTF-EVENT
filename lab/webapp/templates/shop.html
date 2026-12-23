@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Shop{% endblock %}{% block body %}
+<h1>Shop</h1>
+<div class="wallet">&#128176; Your wallet: <b>{{ wallet }} coins</b></div>
+<div class="grid">{% for p in products %}
+<div class="card"><div class="icon">{{ p.icon|safe }}</div><h3>{{ p.name }}</h3><p>{{ p.desc }}</p><div class="price">{{ p.price }} coins</div>
+<form method="post" action="/buy">
+  <input type="hidden" name="item_id" value="{{ p.id }}">
+  <input type="hidden" name="price" value="{{ p.price }}">
+  <button type="submit">Buy now</button>
+</form></div>{% endfor %}</div>
+{% endblock %}

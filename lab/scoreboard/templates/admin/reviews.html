@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Reviews{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Reviews</h1><div class="sub">Remedy bonuses (CTF 2) and written findings (CTF 3). Points appear on the leaderboard as soon as you grade.</div></div>
+  <div class="actions"><a class="btn sm {{ '' if show == 'pending' else 'ghost' }}" href="?show=pending">Pending</a><a class="btn sm {{ '' if show == 'all' else 'ghost' }}" href="?show=all">All</a></div></div>
+{% for v in rows %}
+<div class="card">
+  <div class="row"><div style="flex:1"><h2 style="margin:0;display:flex;gap:10px;align-items:center"><span class="avatar" style="background:{{ v.team|avatarcolor }};width:28px;height:28px;font-size:11px">{{ v.team|initials }}</span>{{ v.team }} · {{ v.chal }}</h2>
+    <div class="review-meta">{{ v.round }} · {{ 'remedy bonus' if v.kind == 'remedy' else 'written finding' }} · submitted {{ v.at|t }}</div></div>
+    <div class="shrink">{% if v.status == 'graded' %}<span class="pill ok">graded {{ v.awarded }}/{{ v.max_points }}</span>{% else %}<span class="pill warn">pending</span>{% endif %}</div></div>
+  {% if v.kind == 'remedy' and v.bonus_prompt %}<p class="muted">Q: {{ v.bonus_prompt }}</p>{% endif %}
+  {% if v.text %}<pre style="white-space:pre-wrap;max-height:380px;overflow:auto">{{ v.text }}</pre>{% endif %}
+  {% if v.filename %}<p>📎 <a href="{{ url_for('admin_upload', name=v.filename) }}">{{ v.orig_filename or v.filename }}</a></p>{% endif %}
+  <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="review_id" value="{{ v.id }}"><input type="hidden" name="action" value="grade">
+    <div class="shrink" style="width:130px"><label>Points (0–{{ v.max_points }})</label><input type="number" name="awarded" min="0" max="{{ v.max_points }}" value="{{ v.awarded if v.status == 'graded' else v.max_points }}"></div>
+    <div><label>Feedback to team (optional)</label><input type="text" name="feedback" value="{{ v.feedback }}"></div>
+    <div class="shrink"><label>&nbsp;</label><button class="green">{{ 'Re-grade' if v.status == 'graded' else 'Grade' }}</button></div>
+  </form>
+  {% if v.status == 'graded' %}<form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="review_id" value="{{ v.id }}"><input type="hidden" name="action" value="reopen"><button class="sm ghost" style="margin-top:8px">Re-open</button></form>{% endif %}
+</div>
+{% else %}<div class="card empty">{{ icon('review') }}<h2>All caught up</h2><div>Nothing waiting for review.</div></div>{% endfor %}
+{% endblock %}

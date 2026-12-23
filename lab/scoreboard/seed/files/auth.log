@@ -1,0 +1,39 @@
+Dec 19 09:00:01 metasploitable CRON[4950]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 09:00:01 metasploitable CRON[4950]: pam_unix(cron:session): session closed for user root
+Dec 19 09:17:01 metasploitable CRON[4958]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 09:17:01 metasploitable CRON[4958]: pam_unix(cron:session): session closed for user root
+Dec 19 09:20:14 metasploitable sshd[3121]: Accepted password for msfadmin from 192.168.56.15 port 51122 ssh2
+Dec 19 09:20:14 metasploitable sshd[3121]: pam_unix(sshd:session): session opened for user msfadmin by (uid=0)
+Dec 19 09:21:02 metasploitable sudo: msfadmin : TTY=pts/0 ; PWD=/home/msfadmin ; USER=root ; COMMAND=/usr/bin/apt-get update
+Dec 19 09:34:01 metasploitable CRON[4304]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 09:34:01 metasploitable CRON[4304]: pam_unix(cron:session): session closed for user root
+Dec 19 09:43:02 metasploitable sshd[3201]: Failed password for invalid user root from 192.168.56.23 port 40211 ssh2
+Dec 19 09:43:03 metasploitable sshd[3202]: Failed password for invalid user admin from 192.168.56.23 port 40212 ssh2
+Dec 19 09:43:04 metasploitable sshd[3203]: Failed password for invalid user test from 192.168.56.23 port 40213 ssh2
+Dec 19 09:48:40 metasploitable sshd[3188]: pam_unix(sshd:session): session closed for user msfadmin
+Dec 19 09:51:01 metasploitable CRON[3443]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 09:51:01 metasploitable CRON[3443]: pam_unix(cron:session): session closed for user root
+Dec 19 10:00:01 metasploitable CRON[3372]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 10:00:01 metasploitable CRON[3372]: pam_unix(cron:session): session closed for user root
+Dec 19 10:04:09 metasploitable sshd[3302]: Did not receive identification string from 192.168.56.66
+Dec 19 10:17:01 metasploitable CRON[3956]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 10:17:01 metasploitable CRON[3956]: pam_unix(cron:session): session closed for user root
+Dec 19 10:21:39 metasploitable vsftpd[3355]: pam_unix(vsftpd:auth): authentication failure; logname= uid=0 euid=0 tty=ftp ruser=nmCrv:) rhost=192.168.56.66
+Dec 19 10:23:05 metasploitable useradd[3401]: new group: name=support2, GID=1003
+Dec 19 10:23:05 metasploitable useradd[3401]: new user: name=support2, UID=1003, GID=1003, home=/home/support2, shell=/bin/bash
+Dec 19 10:23:19 metasploitable chpasswd[3407]: pam_unix(chpasswd:chauthtok): password changed for support2
+Dec 19 10:31:44 metasploitable sshd[3460]: Accepted password for support2 from 192.168.56.66 port 43870 ssh2
+Dec 19 10:31:44 metasploitable sshd[3460]: pam_unix(sshd:session): session opened for user support2 by (uid=0)
+Dec 19 10:34:01 metasploitable CRON[3461]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 10:34:01 metasploitable CRON[3461]: pam_unix(cron:session): session closed for user root
+Dec 19 10:36:02 metasploitable sshd[3460]: pam_unix(sshd:session): session closed for user support2
+Dec 19 10:51:01 metasploitable CRON[3666]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 10:51:01 metasploitable CRON[3666]: pam_unix(cron:session): session closed for user root
+Dec 19 11:00:01 metasploitable CRON[3694]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 11:00:01 metasploitable CRON[3694]: pam_unix(cron:session): session closed for user root
+Dec 19 11:17:01 metasploitable CRON[4571]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 11:17:01 metasploitable CRON[4571]: pam_unix(cron:session): session closed for user root
+Dec 19 11:34:01 metasploitable CRON[3773]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 11:34:01 metasploitable CRON[3773]: pam_unix(cron:session): session closed for user root
+Dec 19 11:51:01 metasploitable CRON[3506]: pam_unix(cron:session): session opened for user root by (uid=0)
+Dec 19 11:51:01 metasploitable CRON[3506]: pam_unix(cron:session): session closed for user root

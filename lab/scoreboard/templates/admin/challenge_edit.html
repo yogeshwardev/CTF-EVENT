@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ c.title if c else 'New challenge' }}{% endblock %}{% block body %}
+<a class="crumb" href="{{ url_for('admin_challenges') }}">{{ icon('arrow-left', 'sm') }} Rounds &amp; challenges</a>
+<div class="page-head"><div><h1>{{ c.title if c else 'New challenge' }}</h1><div class="sub">{{ 'Changes apply immediately after saving.' if c else 'Fill in the details and save.' }}</div></div></div>
+<form method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}">
+<div class="cols">
+  <div class="card">
+    <label>Title</label><input type="text" name="title" value="{{ c.title if c else '' }}" required>
+    <div class="row">
+      <div><label>Round</label><select name="round_id">{% for r in rounds %}<option value="{{ r.id }}" {{ 'selected' if (c and c.round_id == r.id) or (not c and default_round == r.id) }}>{{ r.name }}</option>{% endfor %}</select></div>
+      <div><label>Category</label><input type="text" name="category" value="{{ c.category if c else '' }}" placeholder="Recon, Web, Forensics…"></div>
+    </div>
+    <div class="row">
+      <div><label>Points</label><input type="number" name="points" value="{{ c.points if c else 10 }}"></div>
+      <div><label>Order</label><input type="number" name="position" value="{{ c.position if c else 0 }}"></div>
+      <div><label>Type</label><select name="kind"><option value="flag" {{ 'selected' if not c or c.kind == 'flag' }}>Flag (auto-checked)</option>
+        <option value="manual" {{ 'selected' if c and c.kind == 'manual' }}>Manual review (write-up / upload)</option></select></div>
+    </div>
+    <label>Description (supports `code`, **bold**, "- " lists, ``` blocks; placeholders [[LAB_HOST]] [[SSH_PORT]] [[WEBAPP_URL]] [[LAB_USER]])</label>
+    <textarea name="description" style="min-height:260px">{{ c.description if c else '' }}</textarea>
+    <label><input type="checkbox" name="visible" {{ 'checked' if not c or c.visible }}> Visible to teams (when its round is not hidden)</label>
+  </div>
+  <div>
+    <div class="card"><div class="card-head">{{ icon('flag') }}<h2>Flags</h2></div>
+      <label>Accepted flags, one per line. Teams may omit the FLAG{ } wrapper.</label>
+      <textarea name="flags" class="mono">{{ (c.flags|fromjson|join('\n')) if c else '' }}</textarea>
+      <label><input type="checkbox" name="case_insensitive" {{ 'checked' if not c or c.case_insensitive }}> Case-insensitive match</label>
+    </div>
+    <div class="card"><div class="card-head">{{ icon('bulb') }}<h2>Remedy bonus</h2></div>
+      <div class="row"><div class="shrink" style="width:120px"><label>Bonus points</label><input type="number" name="bonus_points" value="{{ c.bonus_points if c else 0 }}"></div>
+        <div><label>Question shown after solving (0 = no bonus)</label><input type="text" name="bonus_prompt" value="{{ c.bonus_prompt if c else '' }}"></div></div>
+    </div>
+    <div class="card" id="hints"><div class="card-head">{{ icon('lock') }}<h2>Hints</h2></div>
+      {% for h in hints %}<div class="row"><input type="hidden" name="hint_id" value="{{ h.id }}"><div><textarea name="hint_content" style="min-height:60px">{{ h.content }}</textarea></div>
+        <div class="shrink" style="width:90px"><label>Cost</label><input type="number" name="hint_cost" value="{{ h.cost }}"></div></div>{% endfor %}
+      <div class="row"><input type="hidden" name="hint_id" value=""><div><textarea name="hint_content" style="min-height:60px" placeholder="New hint (leave empty to skip)"></textarea></div>
+        <div class="shrink" style="width:90px"><label>Cost</label><input type="number" name="hint_cost" value="5"></div></div>
+      <p class="muted" style="font-size:13px">Clear a hint's text to delete it.</p>
+    </div>
+    <div class="card"><div class="card-head">{{ icon('file') }}<h2>Files</h2></div>
+      {% for f in (c.files|fromjson if c else []) %}<label><input type="checkbox" name="remove_file" value="{{ f }}"> remove <a href="{{ url_for('download', name=f) }}">{{ f }}</a></label>{% endfor %}
+      <label>Upload new file(s)</label><input type="file" name="upload" multiple>
+      <label>…or attach already uploaded files (comma separated)</label><input type="text" name="attach_existing" placeholder="{{ available|join(', ') }}">
+    </div>
+  </div>
+</div>
+<p><button class="green">{{ icon('check', 'sm') }} Save challenge</button></p>
+</form>
+{% if c %}<form method="post" data-confirm="Delete this challenge and all its solves?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><button class="red">Delete challenge</button></form>{% endif %}
+{% endblock %}

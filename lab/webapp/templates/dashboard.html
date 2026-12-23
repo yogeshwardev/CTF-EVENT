@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}{% block body %}
+<div class="card"><h1>Dashboard</h1>
+<p>Hello <b>{{ user }}</b>, your role is <code>{{ role }}</code>.</p>
+{% if flag %}<div class="alert ok">Administrator access granted. Secret admin token:</div><div class="flag">{{ flag }}</div>
+{% else %}<div class="alert err">Only the <b>admin</b> account can see the store's secret admin token.</div>{% endif %}
+</div>
+{% endblock %}

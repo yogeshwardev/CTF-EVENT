@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Order{% endblock %}{% block body %}
+<div class="card">{% if ok %}<div class="alert ok">{{ msg }}</div>{% else %}<div class="alert err">{{ msg }}</div>{% endif %}
+{% if prize %}<p>&#127942; Your Golden Flag has been delivered:</p><div class="flag">{{ prize }}</div>{% endif %}
+<p><a class="btn" href="/shop">Back to shop</a></p></div>
+{% endblock %}

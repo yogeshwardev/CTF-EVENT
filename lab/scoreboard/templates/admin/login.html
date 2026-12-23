@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Organiser login{% endblock %}
+{% block outside %}
+<div class="login-wrap" style="grid-template-columns:1fr;max-width:460px">
+  <div class="card login-card">
+    <span class="pill admin">{{ icon('shield', 'sm') }} Organisers only</span>
+    <h2 style="margin-top:14px">Admin panel</h2>
+    <p class="muted" style="margin-top:0">Manage teams, rounds and scoring.</p>
+    <div class="inline-flash">{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ icon('x') }}<span>{{ m }}</span></div>{% endfor %}{% endwith %}</div>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Username</label><div class="input-icon">{{ icon('user', 'sm') }}<input type="text" name="username" required autofocus></div>
+      <label>Password</label><div class="input-icon">{{ icon('lock', 'sm') }}<input type="password" name="password" required></div>
+      <p style="margin:22px 0 0"><button type="submit" class="block">{{ icon('shield', 'sm') }} Log in</button></p>
+    </form>
+    <div class="foot"><a href="{{ url_for('login') }}">← Team login</a><a href="{{ url_for('scoreboard') }}">Leaderboard</a></div>
+  </div>
+</div>
+{% endblock %}

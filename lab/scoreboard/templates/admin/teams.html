@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Teams{% endblock %}{% block bodyclass %}wide{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Teams <span class="pill">{{ teams|length }}</span></h1><div class="sub">Each team gets a scoreboard login and its own jumpbox account.</div></div>
+  <div class="actions"><a class="btn" href="{{ url_for('admin_print') }}" target="_blank">{{ icon('printer', 'sm') }} Print credential slips</a>
+  <a class="btn ghost" href="{{ url_for('admin_export', what='teams') }}">{{ icon('download', 'sm') }} Credentials CSV</a></div></div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('plus') }}<h2>Create one team</h2></div>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+      <div class="row"><div><label>Team name</label><input type="text" name="name" required></div>
+        <div><label>Password (blank = generate)</label><input type="text" name="password"></div></div>
+      <label>Members (optional)</label><input type="text" name="members" placeholder="Priya S & Arun K">
+      <label><input type="checkbox" name="hidden" value="1"> Hidden test team (not on the public leaderboard)</label>
+      <p><button>{{ icon('plus', 'sm') }} Create team</button></p></form></div>
+  <div class="card"><div class="card-head">{{ icon('users') }}<h2>Bulk create</h2></div>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="bulk">
+      <label>One team per line: <code>Team name, members</code> (passwords are generated)</label>
+      <textarea name="bulk" placeholder="Root Rangers, Priya & Arun&#10;Packet Pirates, Meena & Karthik"></textarea>
+      <p><button>Create all</button></p></form>
+    <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="auto">
+      <div><label>…or auto-create N teams</label><input type="number" name="count" min="1" max="200" value="20"></div>
+      <div><label>Name prefix</label><input type="text" name="prefix" value="Team"></div>
+      <div class="shrink"><label>&nbsp;</label><button>Generate</button></div></form>
+    <p class="muted" style="font-size:13px">Each team also gets a jumpbox lab account (lab01…lab{{ '%02d'|format(lab_users) }}).</p></div>
+</div>
+<div class="card"><div class="card-head">{{ icon('list') }}<h2>All teams</h2></div><div style="overflow-x:auto">
+<table>
+  <tr><th>Status</th><th>Team</th><th>Members</th><th>Password</th><th>Lab account</th><th>Last IP</th><th>Last seen</th><th class="num">Score</th><th>Quick penalty</th></tr>
+  {% for t in teams %}{% set on = t.last_seen and t_now - t.last_seen < online %}
+  <tr><td><span class="dotline {{ 'on' if on }}"></span>{{ 'online' if on else 'offline' }}</td>
+    <td><a href="{{ url_for('admin_team_edit', tid=t.id) }}" style="display:inline-flex;gap:9px;align-items:center"><span class="avatar" style="background:{{ t.name|avatarcolor }};width:26px;height:26px;font-size:11px">{{ t.name|initials }}</span><b>{{ t.name }}</b></a>{% if t.hidden %} <span class="pill">hidden</span>{% endif %}{% if t.disabled %} <span class="pill bad">disabled</span>{% endif %}</td>
+    <td class="muted">{{ t.members }}</td><td class="mono">{{ t.password_plain }}</td>
+    <td class="mono">{{ t.lab_user or '-' }}{% if t.lab_user %} / {{ lab_pw(t.lab_user) }}{% endif %}</td>
+    <td class="mono">{{ t.last_ip or '-' }}</td><td>{{ t.last_seen|t }}</td><td class="num"><b>{{ scores.get(t.id, 0) }}</b></td>
+    <td><form method="post" class="inline" data-confirm="Deduct 5 points from {{ t.name }} for a verbal hint?"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="adjust"><input type="hidden" name="team_id" value="{{ t.id }}"><input type="hidden" name="points" value="-5">
+      <input type="hidden" name="reason" value="Organiser hint"><button class="sm amber">−5 hint</button></form></td></tr>
+  {% else %}<tr><td colspan="9"><div class="empty">{{ icon('users') }}<div>No teams yet. Create some above.</div></div></td></tr>{% endfor %}
+</table></div></div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('sliders') }}<h2>Manual point adjustment</h2></div>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="adjust">
+      <div class="row"><div><label>Team</label><select name="team_id">{% for t in teams %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></div>
+        <div><label>Points (+ or −)</label><input type="number" name="points" required></div>
+        <div><label>Round (optional)</label><select name="round_id"><option value="">—</option>{% for r in rounds %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div></div>
+      <label>Reason</label><input type="text" name="reason" placeholder="e.g. Organiser hint, rule violation, presentation bonus">
+      <p><button>Apply</button></p></form></div>
+  <div class="card"><div class="card-head">{{ icon('clock') }}<h2>Recent adjustments</h2></div><div class="scroll">
+    <table><tr><th>Time</th><th>Team</th><th>Round</th><th>Reason</th><th class="num">Pts</th></tr>
+    {% for a in adjustments %}<tr><td>{{ a.at|t }}</td><td>{{ a.team }}</td><td>{{ a.round or '-' }}</td><td>{{ a.reason }}</td><td class="num {{ 'ok' if a.points > 0 else 'bad' }}">{{ '%+d'|format(a.points) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">None.</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}

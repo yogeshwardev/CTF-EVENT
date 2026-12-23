@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Challenges{% endblock %}{% block bodyclass %}js-rounds{% endblock %}{% block body %}
+{% set ns = namespace(total=0, solved=0, maxpts=0) %}
+{% for r, chals in data %}{% for c in chals %}{% set ns.total = ns.total + 1 %}{% set ns.maxpts = ns.maxpts + c.points %}
+  {% set rv = reviews.get((c.id, 'finding')) %}{% if c.id in solved or (rv and rv.status == 'graded') %}{% set ns.solved = ns.solved + 1 %}{% endif %}{% endfor %}{% endfor %}
+<div class="stage{% if ns.total %} lab3d{% endif %}">
+<div class="hero">
+  <div class="card who-card">
+    <span class="avatar" style="background:{{ team.name|avatarcolor }}">{{ team.name|initials }}</span>
+    <div><div class="muted" style="font-size:13px">Welcome back</div><div style="font-size:21px;font-weight:800">{{ team.name }}</div>
+      {% if team.members %}<div class="muted" style="font-size:13px">{{ team.members }}</div>{% endif %}</div>
+  </div>
+  <div class="card kpi"><div class="label">{{ icon('zap', 'sm') }} Score</div><div class="value ok">{{ score }}</div></div>
+  <div class="card kpi"><div class="label">{{ icon('trophy', 'sm') }} Rank</div><div class="value">{% if rank %}#{{ rank }}<small> / {{ nteams }}</small>{% else %}–{% endif %}</div></div>
+  <div class="card kpi ring-card"><div><div class="label">{{ icon('flag', 'sm') }} Solved</div><div class="value">{{ ns.solved }}<small> / {{ ns.total }}</small></div></div>
+    {% set pct = (100 * ns.solved / ns.total)|round|int if ns.total else 0 %}
+    <svg class="ring" viewBox="0 0 44 44" role="img" aria-label="{{ pct }} percent solved"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" pathLength="100" stroke-dasharray="{{ pct }} 100"/><text x="22" y="25.5">{{ pct }}%</text></svg></div>
+</div>
+{% if ns.total %}<div class="view"><canvas id="lab" role="img" aria-label="Server racks, one for each round. {{ ns.solved }} of {{ ns.total }} servers are captured. The list below has the same links."></canvas><a class="tip3d" id="lab-tip" hidden></a>
+  <div class="lab-key"><span class="k open">To do</span><span class="k done">Solved</span><button type="button" class="ghost" id="lab-pause" aria-pressed="false">Pause</button></div></div>{% endif %}
+</div>
+{% if nextup %}{% set nc = nextup %}<a class="nextup" href="{{ url_for('challenge', cid=nc.id) }}"><span class="ico">{{ icon(nc.category|caticon) }}</span>
+  <span class="tx"><span class="muted">{{ 'Start here' if not solved else 'Next up' }} · {{ nc.category }} · {{ nc.points }} points</span><b>{{ nc.title }}</b></span><span class="go">Open challenge {{ icon('arrow-right', 'sm') }}</span></a>{% endif %}
+{% if ns.total %}
+<div class="filterbar">
+  <div class="tabs" id="chal-filter"><button type="button" class="active" data-f="">All <span>{{ ns.total }}</span></button><button type="button" data-f="todo">To do <span>{{ ns.total - ns.solved }}</span></button><button type="button" data-f="done">Solved <span>{{ ns.solved }}</span></button></div>
+  <div class="input-icon">{{ icon('search', 'sm') }}<input type="text" id="chal-search" placeholder="Filter challenges" aria-label="Filter challenges"></div>
+</div>
+<p class="muted" id="chal-none" hidden>No challenge matches this filter.</p>
+{% endif %}
+
+{% if not data %}
+<div class="card empty">{{ icon('clock') }}<h2>Waiting for the first round…</h2><p>The organisers will open CTF 1 soon. Keep this page open. It refreshes by itself when a round opens.</p></div>
+{% endif %}
+{% for r, chals in data %}
+  {% set rs = namespace(s=0, pts=0, max=0) %}
+  {% for c in chals %}{% set rs.max = rs.max + c.points %}{% set rv = reviews.get((c.id, 'finding')) %}
+    {% if c.id in solved %}{% set rs.s = rs.s + 1 %}{% set rs.pts = rs.pts + c.points %}{% elif rv and rv.status == 'graded' %}{% set rs.s = rs.s + 1 %}{% set rs.pts = rs.pts + rv.awarded %}{% endif %}{% endfor %}
+  <section class="round" id="round-{{ r.id }}" data-name="{{ r.name.split('·')[0].split('(')[0].strip() }}" data-state="{{ r.state }}">
+    <div class="round-head">
+      <h2>{{ r.name }}</h2>
+      <span class="state {{ r.state }}">{{ r.state }}</span>
+      {% if r.ends_at and r.state == 'open' %}<span class="pill timer" data-ends="{{ r.ends_at }}">{{ icon('clock', 'sm') }} closes in <b></b></span>{% endif %}
+      <div class="meta"><span>{{ rs.s }}/{{ chals|length }} solved · {{ rs.pts }}/{{ rs.max }} pts</span>
+        <div class="progress"><span style="width:{{ (100 * rs.s / (chals|length)) if chals else 0 }}%"></span></div></div>
+    </div>
+    {% if r.description %}<div class="round-desc">{{ r.description|md(team) }}</div>{% endif %}
+    <div class="grid keys">
+    {% for c in chals %}
+      {% set rv = reviews.get((c.id, 'finding')) %}
+      {% set is_solved = c.id in solved or (rv and rv.status == 'graded') %}
+      <a class="chal {% if is_solved %}solved{% elif rv %}pending{% elif r.state != 'open' %}locked{% endif %}" href="{{ url_for('challenge', cid=c.id) }}" data-s="{{ 'done' if is_solved else 'todo' }}" data-l="{{ 2 if is_solved else (3 if rv else (1 if r.state == 'open' else 0)) }}"{% if nextup and nextup.id == c.id %} data-next{% endif %} data-q="{{ (c.title ~ ' ' ~ c.category)|lower }}">
+        <span class="st" title="{{ 'Solved' if is_solved else ('Waiting for review' if rv else 'Not solved') }}">{{ icon('check' if is_solved else ('clock' if rv else 'check'), 'sm') }}</span>
+        <span class="tt"><span class="title">{{ c.title }}</span><span class="cat">{{ c.category }}</span></span>
+        {% if c.bonus_points %}<span class="bonus">+{{ c.bonus_points }} bonus</span>{% endif %}
+        <span class="solves">{% if c.kind == 'manual' %}Reviewed{% else %}{% set n = counts.get(c.id, 0) %}{{ n }} {{ 'team' if n == 1 else 'teams' }} solved{% endif %}</span>
+        <span class="pts">{{ c.points }}<small> pts</small></span>
+      </a>
+    {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endblock %}

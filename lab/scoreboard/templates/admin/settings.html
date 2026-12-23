@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Settings{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Settings</h1><div class="sub">Announcements, freeze, export and reset.</div></div></div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('megaphone') }}<h2>Announcements</h2></div>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="announce">
+      <textarea name="message" placeholder="e.g. CTF 1 ends in 5 minutes!" required></textarea>
+      <div class="row" style="align-items:center;margin-top:10px"><label class="shrink" style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" name="popup" value="1" style="width:auto"> Also show as a pop-up</label><div><input type="text" name="button" maxlength="40" placeholder="Button text for the first link in the message" aria-label="Pop-up button text"></div></div><p><button>{{ icon('send', 'sm') }} Post to all teams</button></p></form>
+    <table>{% for a in anns %}<tr><td>{{ a.at|t }}</td><td>{{ a.message }}</td><td><form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="delete_announcement"><input type="hidden" name="id" value="{{ a.id }}"><button class="sm ghost">delete</button></form></td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><div class="card-head">{{ icon('snow') }}<h2>Scoreboard freeze</h2></div>
+    <p class="muted">Freezing hides score changes from the public leaderboard (teams keep playing). Unfreeze to reveal the winners.</p>
+    {% if frozen %}<p>❄ Frozen since <b>{{ frozen|t }}</b></p>
+      <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="unfreeze"><button class="green">Unfreeze &amp; reveal</button></form>
+    {% else %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="freeze"><button>❄ Freeze now</button></form>{% endif %}
+    <h2 style="margin-top:22px">Event title</h2>
+    <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="title">
+      <div><input type="text" name="event_title" value="{{ event_title }}"></div><div class="shrink"><button>Save</button></div></form>
+    <h2 style="margin-top:22px">Certificates</h2>
+    <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="certificates"><input type="hidden" name="on" value="{{ '0' if certs else '1' }}">
+      <div class="muted">{{ 'Teams can print their certificate now.' if certs else 'Turn on at the end: each team can then print its certificate with final rank and score.' }}</div>
+      <div class="shrink"><a class="btn ghost" href="{{ url_for('admin_certificates') }}" target="_blank">Preview</a> <button class="{{ 'ghost' if certs }}">{{ 'Hide' if certs else 'Release' }}</button></div></form>
+    <h2 style="margin-top:22px">Export</h2>
+    <p><a class="btn ghost" href="{{ url_for('admin_export', what='scoreboard') }}">Scoreboard CSV</a>
+       <a class="btn ghost" href="{{ url_for('admin_export', what='submissions') }}">All submissions CSV</a>
+       <a class="btn ghost" href="{{ url_for('admin_export', what='teams') }}">Team credentials CSV</a>
+       <a class="btn ghost" href="{{ url_for('admin_backup') }}">Full database backup</a></p>
+  </div>
+</div>
+<div class="card" style="border-color:#6b2a2a"><h2 class="bad">Danger zone</h2>
+  <div class="cols">
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset_progress">
+      <label>Wipe all solves, submissions, hints, reviews, adjustments, logins (keeps teams &amp; challenges). Type <b>RESET</b>:</label>
+      <div class="row"><div><input type="text" name="confirm"></div><div class="shrink"><button class="red">Reset progress</button></div></div></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_teams">
+      <label>Delete ALL teams (and their progress). Type <b>DELETE</b>:</label>
+      <div class="row"><div><input type="text" name="confirm"></div><div class="shrink"><button class="red">Delete teams</button></div></div></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reseed">
+      <label>Replace all rounds/challenges with the defaults from <code>seed/challenges.json</code> (solves are lost). Type <b>RESEED</b>:</label>
+      <div class="row"><div><input type="text" name="confirm"></div><div class="shrink"><button class="red">Re-seed</button></div></div></form>
+  </div>
+</div>
+{% endblock %}

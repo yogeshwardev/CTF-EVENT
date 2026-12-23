@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Solve matrix{% endblock %}{% block bodyclass %}wide{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Solve matrix</h1><div class="sub">✔ solved (hover for time) · ✘n wrong attempts · ⏳ waiting for review · number = points awarded by review</div></div>
+  <div class="actions"><a class="btn ghost sm" href="">{{ icon('activity', 'sm') }} Refresh</a></div></div>
+<div class="card" style="overflow-x:auto">
+<table class="matrix">
+  <thead>
+  <tr class="grp"><th></th><th></th>{% for r in rounds %}{% set n = chals|selectattr('round_id', 'equalto', r.id)|list|length %}{% if n %}<th colspan="{{ n }}" class="sep" title="{{ r.name }}">{{ r.name.split(' · ')[0] }}</th>{% endif %}{% endfor %}<th></th></tr>
+  <tr><th class="num">#</th><th style="text-align:left">Team</th>{% for c in chals %}{% set sep = loop.first or chals[loop.index0 - 1].round_id != c.round_id %}<th class="rot{{ ' sep' if sep }}" title="{{ c.title }} ({{ c.points }} pts)"><div>{{ c.title }}</div></th>{% endfor %}<th class="num">Total</th></tr>
+  <tr class="pts"><th></th><th style="text-align:left">points</th>{% for c in chals %}{% set sep = loop.first or chals[loop.index0 - 1].round_id != c.round_id %}<th class="{{ 'sep' if sep }}">{{ c.points }}</th>{% endfor %}<th></th></tr>
+  </thead>
+  <tbody>
+  {% for t in teams %}
+  <tr><td class="num dim">{{ t.rank }}</td><td class="name"><a href="{{ url_for('admin_team_edit', tid=t.id) }}"><span class="avatar" style="background:{{ t.name|avatarcolor }}">{{ t.name|initials }}</span>{{ t.name }}</a></td>
+    {% for c in chals %}{% set k = (t.id, c.id) %}{% set sep = ' sep' if (loop.first or chals[loop.index0 - 1].round_id != c.round_id) else '' %}
+      {% if c.kind == 'manual' %}{% set rv = revs.get(k) %}
+        {% if rv and rv.status == 'graded' %}<td class="solved{{ sep }}">{{ rv.awarded }}</td>{% elif rv %}<td class="pend{{ sep }}" title="Waiting for review">⏳</td>{% else %}<td class="{{ sep }}"></td>{% endif %}
+      {% elif k in solves %}<td class="solved{{ sep }}" title="Solved {{ solves[k]|t }}">✔{% if revs.get(k) %}<sup>{{ '+' ~ revs[k].awarded if revs[k].status == 'graded' else '⏳' }}</sup>{% endif %}</td>
+      {% elif k in fails %}<td class="tried{{ sep }}" title="{{ fails[k] }} wrong attempts">✘{{ fails[k] }}</td>
+      {% else %}<td class="{{ sep }}"></td>{% endif %}
+    {% endfor %}<td class="num total">{{ t.score }}</td></tr>
+  {% else %}<tr><td colspan="50" class="muted">No teams yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

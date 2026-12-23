@@ -1,0 +1,87 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ event_title }}{% endblock %} · {{ event_title }}</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2382b3f7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E">
+</head>
+{%- set ep = request.endpoint or '' -%}
+{%- macro brand() -%}
+<a class="brand" href="/"><span class="logo">{{ icon('shield') }}</span><span>{{ event_title }}<small>Capture the Flag</small></span></a>
+{%- endmacro -%}
+<body class="{{ 'play ' if team and not admin and ep not in ('login', 'admin_login') }}{% block bodyclass %}{% endblock %}"{% if team and not admin %} data-team="{{ team.id }}"{% endif %}>
+{% if admin and ep != 'login' %}
+<div class="shell">
+  <aside class="sidebar">
+    {{ brand() }}
+    <div class="side-label">Event</div>
+    <a class="side-link {{ 'active' if ep == 'admin_dashboard' }}" href="{{ url_for('admin_dashboard') }}">{{ icon('home') }} Dashboard</a>
+    <a class="side-link {{ 'active' if ep == 'admin_monitor' }}" href="{{ url_for('admin_monitor') }}">{{ icon('eye') }} Live monitor</a>
+    <a class="side-link {{ 'active' if ep == 'admin_matrix' }}" href="{{ url_for('admin_matrix') }}">{{ icon('grid') }} Solve matrix</a>
+    <a class="side-link {{ 'active' if ep == 'scoreboard' }}" href="{{ url_for('scoreboard') }}">{{ icon('trophy') }} Leaderboard</a>
+    <div class="side-label">Manage</div>
+    <a class="side-link {{ 'active' if ep in ('admin_teams', 'admin_team_edit') }}" href="{{ url_for('admin_teams') }}">{{ icon('users') }} Teams</a>
+    <a class="side-link {{ 'active' if ep in ('admin_challenges', 'admin_challenge_edit') }}" href="{{ url_for('admin_challenges') }}">{{ icon('layers') }} Rounds &amp; challenges</a>
+    <a class="side-link {{ 'active' if ep == 'admin_reviews' }}" href="{{ url_for('admin_reviews') }}">{{ icon('review') }} Reviews <span class="badge {{ 'zero' if not pending_reviews }}" id="n-reviews">{{ pending_reviews }}</span></a>
+    <a class="side-link {{ 'active' if ep == 'admin_help' }}" href="{{ url_for('admin_help') }}">{{ icon('help') }} Help desk <span class="badge {{ 'zero' if not open_tickets }}" id="n-tickets">{{ open_tickets }}</span></a>
+    <a class="side-link {{ 'active' if ep == 'admin_cert_requests' }}" href="{{ url_for('admin_cert_requests') }}">{{ icon('award') }} Certificates <span class="badge {{ 'zero' if not open_certs }}" id="n-certs">{{ open_certs }}</span></a>
+    <a class="side-link {{ 'active' if ep == 'admin_sessions' }}" href="{{ url_for('admin_sessions') }}">{{ icon('key') }} Logins &amp; devices</a>
+    <a class="side-link {{ 'active' if ep == 'admin_health' }}" href="{{ url_for('admin_health') }}">{{ icon('activity') }} Server health</a>
+    <a class="side-link {{ 'active' if ep == 'admin_settings' }}" href="{{ url_for('admin_settings') }}">{{ icon('sliders') }} Settings</a>
+    <div class="bottom">
+      <button type="button" class="side-link js-palette">{{ icon('search') }} Search <kbd>Ctrl K</kbd></button>
+      <a class="side-link" href="{{ url_for('scoreboard', tv=1) }}" target="_blank">{{ icon('tv') }} Projector view</a>
+      <a class="side-link" href="{{ url_for('admin_logout') }}">{{ icon('logout') }} Log out <span class="pill admin" style="margin-left:auto">ADMIN</span></a>
+    </div>
+  </aside>
+  <div class="content"><main>{{ self.body() }}</main></div>
+</div>
+{% elif team and ep not in ('login', 'admin_login') %}
+<div class="shell">
+  <aside class="sidebar">
+    {{ brand() }}
+    <a class="side-link {{ 'active' if ep in ('challenges', 'challenge') }}" href="{{ url_for('challenges') }}">{{ icon('flag') }} Challenges</a>
+    {% for r in nav_rounds %}<a class="side-sub {{ 'on' if ep == 'challenge' and c and c.round_id == r.id }}" href="{{ url_for('challenges') }}#round-{{ r.id }}">{{ r.name.split('·')[0].split('(')[0].strip() }} <small class="{{ 'o' if r.state == 'open' }}">{{ r.state|capitalize }}</small></a>{% endfor %}
+    <a class="side-link {{ 'active' if ep == 'scoreboard' }}" href="{{ url_for('scoreboard') }}">{{ icon('trophy') }} Leaderboard</a>
+    <a class="side-link {{ 'active' if ep == 'guide' }}" href="{{ url_for('guide') }}">{{ icon('book') }} Guide</a>
+    <a class="side-link {{ 'active' if ep == 'help_desk' }}" href="{{ url_for('help_desk') }}">{{ icon('help') }} Help <i class="dot" id="help-dot"{% if not unread_help %} hidden{% endif %} title="New reply"></i></a>
+    <a class="side-link {{ 'active' if ep == 'team_page' }}" href="{{ url_for('team_page') }}">{{ icon('user') }} My team</a>
+    <span class="pill timer js-timer" hidden>{{ icon('clock', 'sm') }} <span class="tl"></span> <b></b></span>
+    <div class="bottom">
+      <button type="button" class="side-link js-palette">{{ icon('search') }} Search <kbd>Ctrl K</kbd></button>
+      <div class="side-team"><span class="avatar">{{ team.name|initials }}</span><span class="nm"><b>{{ team.name }}</b><small><span id="my-score">{{ team_points }}</span> points</small></span><a class="iconbtn" href="{{ url_for('logout') }}" title="Log out" aria-label="Log out">{{ icon('logout', 'sm') }}</a></div>
+    </div>
+  </aside>
+  <div class="content"><div id="announce" role="status"></div><main>{{ self.body() }}</main></div>
+</div>
+{% else %}
+<header class="topbar">
+  {{ brand() }}
+  <nav class="nav">
+    {% if team %}<a class="{{ 'active' if ep in ('challenges', 'challenge') }}" href="{{ url_for('challenges') }}">{{ icon('flag') }}<span>Challenges</span></a>{% endif %}
+    <a class="{{ 'active' if ep == 'scoreboard' }}" href="{{ url_for('scoreboard') }}">{{ icon('trophy') }}<span>Leaderboard</span></a>
+    {% if team or admin %}<a class="{{ 'active' if ep == 'guide' }}" href="{{ url_for('guide') }}">{{ icon('book') }}<span>Guide</span></a>{% endif %}
+    {% if team %}<a class="{{ 'active' if ep == 'help_desk' }}" href="{{ url_for('help_desk') }}">{{ icon('help') }}<span>Help</span><i class="dot" id="help-dot"{% if not unread_help %} hidden{% endif %} title="New reply"></i></a>{% endif %}
+    {% if team %}<a class="{{ 'active' if ep == 'team_page' }}" href="{{ url_for('team_page') }}">{{ icon('user') }}<span>My team</span></a>{% endif %}
+  </nav>
+  <div class="right">
+    <span class="pill timer js-timer" hidden>{{ icon('clock', 'sm') }} <span class="tl"></span> <b></b></span>
+    {% if team %}
+      <button type="button" class="iconbtn js-palette" title="Search (Ctrl K)" aria-label="Search">{{ icon('search', 'sm') }}</button>
+      <span class="pill score">{{ icon('zap', 'sm') }} <span id="my-score">{{ team_points }}</span> pts</span>
+      <span class="who"><span class="avatar" style="background:{{ team.name|avatarcolor }}">{{ team.name|initials }}</span><span>{{ team.name }}</span></span>
+      <a class="iconbtn" href="{{ url_for('logout') }}" title="Log out">{{ icon('logout', 'sm') }}</a>
+    {% elif ep != 'login' %}<a class="btn sm" href="{{ url_for('login') }}">{{ icon('user', 'sm') }} Team login</a>{% endif %}
+  </div>
+</header>
+<div id="announce" role="status"></div>
+{% block outside %}<main>{% block body %}{% endblock %}</main>{% endblock %}
+{% endif %}
+<div id="offline" role="status" hidden>Connection lost. Trying again… your score is safe.</div>
+<div id="toasts" aria-live="polite">
+  {% if ep not in ('login', 'admin_login') %}{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}
+  <div class="flash {{ cat }}">{{ icon('check' if cat == 'success' else ('x' if cat == 'error' else 'bell')) }}<span>{{ m }}</span><button class="x" aria-label="Dismiss">×</button></div>
+  {% endfor %}{% endwith %}{% endif %}
+</div>
+{% if ep in ('login', 'challenges', 'challenge') %}<script src="{{ asset('scene3d.js') }}"></script>
+{% endif %}<script src="{{ asset('app.js') }}"></script>
+</body></html>

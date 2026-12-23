@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Live monitor{% endblock %}{% block bodyclass %}wide{% endblock %}{% block body %}
+<div id="monitor"></div>
+<div class="page-head"><div><h1>Live monitor</h1><div class="sub">Auto-refreshes every 4 seconds.</div></div>
+  <div class="actions"><span class="pill">{{ icon('activity', 'sm') }} Online <b id="online-count">…</b></span><a class="pill warn" href="{{ url_for('admin_reviews') }}">{{ icon('review', 'sm') }} Pending reviews <b id="pending-count">…</b></a></div></div>
+<div class="card"><div class="card-head">{{ icon('send') }}<h2>Flag submissions</h2></div><div class="scroll" style="max-height:440px">
+  <table id="m-subs" class="nowrap"><thead><tr><th>Time</th><th>Team</th><th>Challenge</th><th>Submitted</th><th>Result</th><th>IP</th></tr></thead><tbody></tbody></table></div></div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('users') }}<h2>Teams</h2></div><div class="scroll">
+    <table id="m-teams" class="nowrap"><thead><tr><th>Status</th><th>Team</th><th>Lab</th><th>Last IP</th><th>Last seen</th><th class="num">Score</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="card"><div class="card-head">{{ icon('key') }}<h2>Login activity</h2></div><div class="scroll" style="max-height:460px">
+    <table id="m-logins" class="nowrap"><thead><tr><th>Time</th><th>Team / name tried</th><th>Result</th><th>IP</th></tr></thead><tbody></tbody></table></div></div>
+</div>
+<div class="card"><div class="card-head">{{ icon('bulb') }}<h2>Hint unlocks</h2></div><div class="scroll" style="max-height:320px">
+  <table id="m-hints" class="nowrap"><thead><tr><th>Time</th><th>Team</th><th>Challenge</th><th class="num">Cost</th></tr></thead><tbody></tbody></table></div></div>
+{% endblock %}

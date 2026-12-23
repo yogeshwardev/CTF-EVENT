@@ -1,0 +1,112 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ c.title }}{% endblock %}{% block body %}
+<div class="crumbs"><a class="crumb" href="{{ url_for('challenges') }}">{{ icon('arrow-left', 'sm') }} All challenges</a>
+  <span class="pager">{% if prev_id %}<a class="btn ghost sm" href="{{ url_for('challenge', cid=prev_id) }}" rel="prev">{{ icon('arrow-left', 'sm') }} Previous</a>{% endif %}
+    <span class="muted">{{ pos }} of {{ total_in_round }}</span>
+    {% if next_id %}<a class="btn ghost sm" href="{{ url_for('challenge', cid=next_id) }}" rel="next">Next {{ icon('arrow-right', 'sm') }}</a>{% endif %}</span></div>
+<div class="chal-head">
+  <div class="ico">{{ icon(c.category|caticon) }}</div>
+  <div>
+    <div class="tags"><span class="pill">{{ c.round_name }}</span><span class="pill">{{ c.category }}</span><span class="state {{ c.round_state }}">{{ c.round_state }}</span>{% if c.ends_at and c.round_state == 'open' %}<span class="pill timer" data-ends="{{ c.ends_at }}">{{ icon('clock', 'sm') }} closes in <b></b></span>{% endif %}</div>
+    <h1>{{ c.title }}</h1>
+  </div>
+  <div style="margin-left:auto;text-align:right"><div class="kpi"><div class="value ok">{{ c.points }}<small> pts</small></div>
+    {% if c.bonus_points %}<span class="pill warn">+{{ c.bonus_points }} remedy bonus</span>{% endif %}</div></div>
+</div>
+<div class="cols-3">
+<div>
+  {% if c.kind == 'flag' and solve %}
+    <div class="solved-banner"><span class="big">{{ icon('check', 'lg') }}</span><div><div style="font-weight:800;font-size:18px">Solved! +{{ c.points }} points</div><div class="muted">Captured at {{ solve.at|t }}</div></div></div>
+  {% endif %}
+  <div class="card">
+    <div class="desc">{{ c.description|md(team) }}</div>
+    {% if files %}<h3 style="margin-top:18px">{{ icon('download', 'sm') }} Files</h3>
+    <div class="files">{% for f, size in files %}<a class="file" href="{{ url_for('download', name=f) }}"><span class="fi">{{ icon('file', 'sm') }}</span><span><div class="name">{{ f }}</div><div class="size">{{ size }}</div></span><span class="dl">{{ icon('download', 'sm') }}</span></a>{% endfor %}</div>{% endif %}
+  </div>
+
+  {% if c.kind == 'flag' %}
+    {% if not solve %}
+      {% if c.round_state != 'open' %}
+        <div class="solved-banner closed-banner"><span class="big">{{ icon('lock', 'lg') }}</span><div><div style="font-weight:800;font-size:18px">This round is closed</div><div class="muted">Submissions are not accepted right now.</div></div></div>
+      {% else %}
+        <div class="terminal">
+          <div class="bar">Submit flag · {{ team.name }}</div>
+          <form method="post" action="{{ url_for('submit', cid=c.id) }}" id="flag-form" data-title="{{ c.title }}" data-next="{{ url_for('challenge', cid=next_id) if next_id else url_for('challenges') }}" data-bonus="{{ c.bonus_points }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <span class="prompt">{{ icon('flag', 'sm') }}</span>
+            <input type="text" name="flag" placeholder="FLAG{...}" autocomplete="off" spellcheck="false" required autofocus>
+            <button type="submit" class="green">{{ icon('send', 'sm') }} Submit</button>
+          </form>
+        </div>
+        <p id="flag-msg" class="flag-msg" role="status" hidden></p>
+        <p class="muted" style="font-size:13px;margin-top:8px">Format: <code>FLAG{...}</code>. Not case-sensitive. 10 wrong tries per minute max.</p>
+      {% endif %}
+      <div class="tries" id="tries"{% if not tries %} hidden{% endif %}><div class="side-label" style="padding:10px 0 4px">Your tries</div>
+        <ul>{% for t in tries %}<li><span class="mono dim">{{ t.at|t }}</span> <code>{{ t.submitted }}</code></li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if c.bonus_points and solve %}
+      {% set rv = reviews.get('remedy') %}
+      <div class="card" style="margin-top:18px;border-color:rgba(251,191,36,.35)">
+        <div class="card-head">{{ icon('bulb') }}<h2>Bonus: state the remedy</h2><div class="right"><span class="pill warn">+{{ c.bonus_points }} pts</span></div></div>
+        <p class="muted" style="margin-top:0">{{ c.bonus_prompt or 'How should the owner fix this weakness?' }}</p>
+        {% if rv and rv.status == 'graded' %}
+          <p><span class="tag-ok">{{ icon('check', 'sm') }} {{ rv.awarded }} / {{ rv.max_points }} awarded</span>{% if rv.feedback %} <span class="muted">Organiser: {{ rv.feedback }}</span>{% endif %}</p>
+          <pre style="white-space:pre-wrap">{{ rv.text }}</pre>
+        {% elif c.round_state == 'open' %}
+          <form method="post" action="{{ url_for('submit_review', cid=c.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <textarea name="text" placeholder="Our remedy is…" required>{{ rv.text if rv else '' }}</textarea>
+            <p class="row" style="margin-bottom:0"><span class="shrink"><button type="submit" class="amber">{{ icon('send', 'sm') }} {{ 'Update' if rv else 'Submit' }} remedy</button></span>
+              {% if rv %}<span class="warn">{{ icon('clock', 'sm') }} Waiting for review</span>{% endif %}</p>
+          </form>
+        {% else %}<p class="muted">Round closed.</p>{% endif %}
+      </div>
+    {% endif %}
+  {% else %}
+    {% set rv = reviews.get('finding') %}
+    <div class="card">
+      <div class="card-head">{{ icon('file') }}<h2>Your finding</h2>
+        <div class="right">{% if rv and rv.status == 'graded' %}<span class="pill ok">Graded {{ rv.awarded }}/{{ rv.max_points }}</span>{% elif rv %}<span class="pill warn">{{ icon('clock', 'sm') }} In review</span>{% endif %}</div></div>
+      {% if rv and rv.status == 'graded' %}
+        {% if rv.feedback %}<p>Organiser feedback: {{ rv.feedback }}</p>{% endif %}
+      {% elif c.round_state == 'open' %}
+        {% if rv %}<p class="warn">Submitted at {{ rv.at|t }}. You can still update it until the round closes.</p>{% endif %}
+        <form method="post" action="{{ url_for('submit_review', cid=c.id) }}" enctype="multipart/form-data">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <label>Write your finding</label>
+          <textarea name="text" style="min-height:280px;font-family:var(--mono);font-size:13.5px" placeholder="Title&#10;Summary&#10;Evidence (times, IPs, log lines, alert IDs)&#10;Risk&#10;Impact&#10;Remedy">{{ rv.text if rv else '' }}</textarea>
+          <label>…and/or attach a file (PDF, DOCX, ODT, TXT, MD, PNG, JPG · max 10 MB){% if rv and rv.orig_filename %}. Current: <b>{{ rv.orig_filename }}</b>{% endif %}</label>
+          <input type="file" name="file">
+          <p style="margin-bottom:0"><button type="submit">{{ icon('send', 'sm') }} {{ 'Update' if rv else 'Submit' }} finding</button></p>
+        </form>
+      {% else %}<p class="bad">This round is closed.</p>{% endif %}
+    </div>
+  {% endif %}
+</div>
+<div>
+  <div class="card">
+    <div class="card-head">{{ icon('chart') }}<h3>Stats</h3></div>
+    <div class="stat-line">{{ icon('users', 'sm') }} Teams solved <span class="v">{{ nsolves }} / {{ nteams }}</span></div>
+    <div class="progress thin" style="margin:4px 0 10px"><span style="width:{{ (100 * nsolves / nteams) if nteams else 0 }}%"></span></div>
+    <div class="stat-line">{{ icon('zap', 'sm') }} First blood <span class="v">{% if first %}{{ first.name }} <span class="muted" style="font-weight:500">· {{ first.at|t }}</span>{% else %}<span class="muted">nobody yet</span>{% endif %}</span></div>
+    {% if solvers %}<ol class="solvers">{% for s in solvers %}<li><span class="avatar" style="background:{{ s.name|avatarcolor }}">{{ s.name|initials }}</span><span class="nm">{{ s.name }}</span><span class="mono dim">{{ s.at|t }}</span></li>{% endfor %}</ol>{% endif %}
+  </div>
+  <div class="card" id="hints">
+    <div class="card-head">{{ icon('bulb') }}<h3>Hints</h3><div class="right"><span class="muted" style="font-size:12.5px">cost points</span></div></div>
+    {% for h in hints %}
+      {% if h.unlocked %}<div class="hint">{{ icon('unlock', 'sm') }}<div class="desc">{{ h.content|md(team) }}</div></div>
+      {% elif c.round_state == 'open' %}
+        <form method="post" action="{{ url_for('unlock_hint', cid=c.id, hid=h.id) }}" data-confirm="Unlock this hint for {{ h.cost }} points?" class="hint-locked">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          {{ icon('lock', 'sm') }}<span class="t">Hint {{ loop.index }}</span>
+          <button type="submit" class="amber sm">Unlock · −{{ h.cost }}</button>
+        </form>
+      {% else %}<div class="hint-locked">{{ icon('lock', 'sm') }}<span class="t muted">Hint {{ loop.index }} (round closed)</span></div>
+      {% endif %}
+    {% else %}<p class="muted" style="margin:0">No hints for this one.</p>{% endfor %}
+    <a class="ask" href="{{ url_for('help_desk', challenge=c.id) }}">{{ icon('help', 'sm') }} Something broken? Ask an organiser</a>
+  </div>
+  <div class="card"><div class="card-head">{{ icon('note') }}<h3>Your notes</h3><div class="right muted" style="font-size:12.5px" id="note-state">saved on this browser</div></div>
+    <textarea id="notes" data-key="notes-{{ team.id }}-{{ c.id }}" placeholder="Commands tried, IPs, ideas…" aria-label="Your notes"></textarea></div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+cloudflared/
+CREDENTIALS.txt
+
+# never publish: secrets, event data, build output
+.env.*
+!.env.example
+*.db
+*.db-*
+*.tgz
+*.tar
+backups/
+.wrangler/
+node_modules/

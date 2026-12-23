@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Team login{% endblock %}
+{% block outside %}
+<div class="login-wrap">
+  <div class="login-hero">
+    <h1>{{ event_title }}</h1>
+    <p>A three-round competition for workshop teams, from first scans to full incident response. Sign in with the credentials issued to your team.</p>
+    <div class="live-strip">
+      <span><b>{{ nteams }}</b> teams</span><span><b>{{ nsolves }}</b> flags captured</span>
+      {% set open = lrounds|selectattr('state', 'equalto', 'open')|list %}
+      <span>{% if open %}<span class="state open">open</span> {% for r in open %}{{ r.name.split('·')[0].split('(')[0].strip() }}{{ ', ' if not loop.last }}{% endfor %}{% else %}<span class="state hidden">No round is open</span>{% endif %}</span>
+    </div>
+    <div class="lab3d"><div class="view"><canvas id="lab-login" aria-hidden="true"></canvas></div>
+    <ol class="rounds-list">
+      <li class="r1"><span class="n">CTF 1</span><div><b>Foundations</b><span>Discover and enumerate a network from the Kali terminal.</span></div></li>
+      <li class="r2"><span class="n">CTF 2</span><div><b>Web exploitation</b><span>Find and exploit weaknesses in a practice online shop.</span></div></li>
+      <li class="r3"><span class="n">CTF 3</span><div><b>Defence &amp; investigation</b><span>Trace a real attack through logs and alerts, then report it.</span></div></li>
+    </ol></div>
+  </div>
+  <div class="card login-card">
+    <h2>Team login</h2>
+    <p class="muted" style="margin-top:0">Use the team name and password on your credential slip. One device per team: signing in here signs out your team's other device.</p>
+    {% if signed_out %}<div class="inline-flash"><div class="flash info">{{ icon('key') }}<span>{{ signed_out }}</span></div></div>{% endif %}
+    <div class="inline-flash">{% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ icon('x') }}<span>{{ m }}</span></div>{% endfor %}{% endwith %}</div>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Team name</label>
+      <div class="input-icon">{{ icon('users', 'sm') }}<input type="text" name="name" required autofocus autocomplete="username" placeholder="e.g. Root Rangers"></div>
+      <label>Password</label>
+      <div class="input-icon">{{ icon('lock', 'sm') }}<input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></div>
+      <p style="margin:22px 0 0"><button type="submit" class="block green">Sign in</button></p>
+    </form>
+    <div class="foot"><a href="{{ url_for('scoreboard') }}">{{ icon('trophy', 'sm') }} View leaderboard</a><a href="{{ url_for('admin_login') }}">Organiser sign-in →</a></div>
+  </div>
+</div>
+{% endblock %}

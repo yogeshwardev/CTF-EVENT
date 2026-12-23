@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Help{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Help</h1><div class="sub">Ask an organiser. This does not cost points.</div></div></div>
+<div class="cols-3">
+<div class="card"><div class="card-head">{{ icon('list') }}<h2>Your questions</h2></div>
+  {% for r in rows %}<div class="ticket"><div class="q"><span class="mono dim">{{ r.at|t }}</span>{% if r.chal %} <span class="pill">{{ r.chal }}</span>{% endif %}<p>{{ r.message }}</p></div>
+    {% if r.reply %}<div class="a"><b>Organiser</b> <span class="mono dim">{{ r.replied_at|t }}</span><p>{{ r.reply }}</p></div>
+    {% elif r.status == 'closed' %}<p class="muted">Closed by an organiser.</p>{% else %}<p class="warn">{{ icon('clock', 'sm') }} Waiting for a reply</p>{% endif %}</div>
+  {% else %}<div class="empty">{{ icon('help') }}<div>No questions yet.</div></div>{% endfor %}</div>
+<div class="card"><div class="card-head">{{ icon('send') }}<h3>Ask a question</h3></div>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="hc">About</label><select name="challenge_id" id="hc"><option value="">General</option>{% for c in chals %}<option value="{{ c.id }}"{{ ' selected' if c.id == pick }}>{{ c.title }}</option>{% endfor %}</select>
+    <label for="hm">Question</label><textarea name="message" id="hm" maxlength="1000" required placeholder="What did you try, and what happened?"></textarea>
+    <p style="margin-bottom:0"><button class="block">{{ icon('send', 'sm') }} Send</button></p></form></div>
+</div>
+{% endblock %}

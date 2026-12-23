@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Rounds & challenges{% endblock %}{% block body %}
+<div class="page-head"><div><h1>Rounds &amp; challenges</h1><div class="sub">Edit text, points, flags, hints and files. Open a round to make it live.</div></div>
+  <form method="post" class="actions"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="round_create">
+    <input type="text" name="name" placeholder="New round name" style="width:220px"><button>{{ icon('plus', 'sm') }} Add round</button></form></div>
+{% for r in rounds %}
+<div class="card">
+  <div class="row" style="align-items:center">
+    <h2 style="flex:1;margin:0">{{ r.name }} <span class="state {{ r.state }}">{{ r.state }}</span>
+      <small class="muted">{{ chals.get(r.id, [])|length }} challenges · {{ chals.get(r.id, [])|sum(attribute='points') }} pts</small></h2>
+    <div class="shrink">{% for st, label, cls in [('open','▶ Open','green'),('closed','■ Close','red'),('hidden','Hide','ghost')] %}{% if r.state != st %}
+      <form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="round_state">
+      <input type="hidden" name="round_id" value="{{ r.id }}"><input type="hidden" name="state" value="{{ st }}"><button class="sm {{ cls }}">{{ label }}</button></form>{% endif %}{% endfor %}
+      <a class="btn sm" href="{{ url_for('admin_challenge_edit') }}?round={{ r.id }}">{{ icon('plus', 'sm') }} Challenge</a></div>
+  </div>
+  <details style="margin:10px 0"><summary class="muted">Edit round</summary>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="round_save"><input type="hidden" name="round_id" value="{{ r.id }}">
+      <div class="row"><div><label>Name</label><input type="text" name="name" value="{{ r.name }}"></div><div class="shrink" style="width:100px"><label>Order</label><input type="number" name="position" value="{{ r.position }}"></div></div>
+      <label>Description shown to teams</label><textarea name="description">{{ r.description }}</textarea>
+      <p><button class="sm">Save round</button></p></form>
+    <form method="post" data-confirm="Delete {{ r.name }} AND all its challenges and solves?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="round_delete"><input type="hidden" name="round_id" value="{{ r.id }}"><button class="sm red">Delete round</button></form>
+  </details>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Challenge</th><th>Category</th><th>Type</th><th class="num">Points</th><th class="num">Bonus</th><th class="num">Hints</th><th class="num">Solves</th><th>Visible</th><th></th></tr>
+    {% for c in chals.get(r.id, []) %}
+    <tr><td>{{ c.position }}</td><td><a href="{{ url_for('admin_challenge_edit', cid=c.id) }}" style="display:inline-flex;gap:9px;align-items:center"><span class="dim">{{ icon(c.category|caticon, 'sm') }}</span><b>{{ c.title }}</b></a></td><td>{{ c.category }}</td>
+      <td>{{ 'manual review' if c.kind == 'manual' else 'flag' }}</td><td class="num">{{ c.points }}</td><td class="num">{{ c.bonus_points or '' }}</td>
+      <td class="num">{{ c.nhints }}</td><td class="num">{{ c.nsolves }}</td>
+      <td><form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle_visible">
+        <input type="hidden" name="challenge_id" value="{{ c.id }}"><button class="sm ghost">{{ 'yes' if c.visible else 'no' }}</button></form></td>
+      <td><a class="btn sm ghost" href="{{ url_for('admin_challenge_edit', cid=c.id) }}">Edit</a></td></tr>
+    {% else %}<tr><td colspan="10" class="muted">No challenges.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endfor %}
+{% endblock %}

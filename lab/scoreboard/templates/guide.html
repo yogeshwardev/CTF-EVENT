@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}Guide{% endblock %}{% block body %}
+<div class="page-head"><div><h1>How to play</h1><div class="sub">Everything you need to start. Tools run on your Kali machine.</div></div></div>
+<div class="cols-3">
+<div>
+  <div class="card"><div class="card-head">{{ icon('flag') }}<h2>The basics</h2></div>
+    <ol class="steps">
+      <li>Open a challenge and read what it asks for.</li>
+      <li>Find the answer. It always looks like <code>FLAG{...}</code>. If you only have a value, such as a number, you can type just the value.</li>
+      <li>Submit it on the challenge page. You see at once if it is right.</li>
+      <li>Stuck? A hint costs points. If something is broken, ask on <a href="{{ url_for('help_desk') if team else '#' }}">Help</a>, which is free.</li>
+    </ol></div>
+  <div class="card" id="ctf1"><div class="card-head">{{ icon('terminal') }}<h2>CTF 1: Kali terminal and network</h2></div>
+    <p>Log in to the jumpbox from your Kali terminal. The password does not show while you type.</p>
+    <pre>ssh {{ team.lab_user if team and team.lab_user else 'YOUR_LAB_USERNAME' }}@{{ lab_host }} -p {{ ssh_port }}</pre>
+    <table class="kv"><tbody>
+      <tr><td>List everything, hidden files too</td><td><code>ls -la</code></td></tr>
+      <tr><td>Read a file</td><td><code>cat file.txt</code></td></tr>
+      <tr><td>Show your own IP address</td><td><code>ip a</code></td></tr>
+      <tr><td>Find live machines on a network</td><td><code>nmap -sn &lt;network&gt;/24</code></td></tr>
+      <tr><td>Scan every TCP port</td><td><code>nmap -p- &lt;ip&gt;</code></td></tr>
+      <tr><td>Talk to a port by hand</td><td><code>nc &lt;ip&gt; &lt;port&gt;</code></td></tr>
+      <tr><td>Learn how file permissions are changed</td><td><code>man chmod</code></td></tr>
+    </tbody></table></div>
+  <div class="card" id="ctf2"><div class="card-head">{{ icon('globe') }}<h2>CTF 2: Web exploitation</h2></div>
+    <p>The practice shop is at <a class="mono" href="{{ webapp_url }}" target="_blank">{{ webapp_url }}</a>.</p>
+    <table class="kv"><tbody>
+      <tr><td>See the server headers</td><td><code>curl -I {{ webapp_url }}</code></td></tr>
+      <tr><td>Check for known problems</td><td><code>nikto -h {{ webapp_url }}</code></td></tr>
+      <tr><td>Look for pages that are not linked</td><td><code>gobuster dir -u {{ webapp_url }} -w /usr/share/wordlists/dirb/common.txt</code></td></tr>
+      <tr><td>Change a request before it is sent</td><td>Burp Suite: Proxy, Intercept, edit, Forward</td></tr>
+      <tr><td>Crack a password hash</td><td><code>john --wordlist=/usr/share/wordlists/rockyou.txt hashes.txt</code></td></tr>
+    </tbody></table></div>
+  <div class="card" id="ctf3"><div class="card-head">{{ icon('shield') }}<h2>CTF 3: Investigation</h2></div>
+    <p>Download the evidence files from the challenges. Work out what the attacker did, and when.</p>
+    <table class="kv"><tbody>
+      <tr><td>Find lines that contain a word</td><td><code>grep "word" access.log</code></td></tr>
+      <tr><td>Count the requests from each address</td><td><code>cut -d' ' -f1 access.log | sort | uniq -c</code></td></tr>
+      <tr><td>Read JSON alerts neatly</td><td><code>jq . wazuh_alerts.json | less</code></td></tr>
+    </tbody></table></div>
+</div>
+<div>
+  {% if team %}<div class="card"><div class="card-head">{{ icon('key') }}<h3>Your access</h3></div>
+    <div class="stat-line">Lab user <span class="v mono">{{ team.lab_user or '-' }}</span></div>
+    <div class="stat-line">Lab password <span class="v mono">{{ lab_pw or '-' }}</span></div>
+    <div class="stat-line">Jumpbox <span class="v mono">{{ lab_host }}:{{ ssh_port }}</span></div></div>{% endif %}
+  <div class="card"><div class="card-head">{{ icon('shield') }}<h3>Rules</h3></div>
+    <ul class="plain"><li>Attack only the jumpbox network and the practice shop.</li><li>Leave this scoreboard and the college network alone.</li><li>Do not share flags with other teams.</li><li>Ten wrong tries a minute, then wait.</li></ul></div>
+  <div class="card"><div class="card-head">{{ icon('help') }}<h3>If something fails</h3></div>
+    <ul class="plain"><li><b>Connection timed out:</b> check the port in the command, then try another network or a phone hotspot.</li><li><b>Permission denied on login:</b> copy the lab password again from this page.</li><li><b>Page says one moment:</b> go back and try again in a few seconds.</li></ul></div>
+  <div class="card"><div class="card-head">{{ icon('zap') }}<h3>Shortcuts</h3></div>
+    <div class="stat-line">Jump to anything <span class="v"><kbd>Ctrl K</kbd></span></div><div class="stat-line">Filter challenges <span class="v"><kbd>/</kbd></span></div></div>
+</div>
+</div>
+{% endblock %}

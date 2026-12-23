@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Home{% endblock %}{% block body %}
+<h1>Welcome to ByteBazaar</h1>
+<p>The friendliest little hacker merch shop on the lab network. Browse our products below or head to the <a href="/shop">shop</a> to buy.</p>
+<div class="grid">{% for p in products %}<div class="card"><div class="icon">{{ p.icon|safe }}</div><h3>{{ p.name }}</h3><p>{{ p.desc }}</p><div class="price">{{ p.price }} coins</div></div>{% endfor %}</div>
+<!-- TODO: remove the old staff area before launch -->
+{% endblock %}

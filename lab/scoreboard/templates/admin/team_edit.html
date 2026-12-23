@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% block title %}{{ t.name }}{% endblock %}{% block body %}
+<a class="crumb" href="{{ url_for('admin_teams') }}">{{ icon('arrow-left', 'sm') }} Teams</a>
+<div class="page-head"><span class="avatar" style="background:{{ t.name|avatarcolor }};width:52px;height:52px;border-radius:15px;font-size:19px">{{ t.name|initials }}</span>
+  <div><h1>{{ t.name }}</h1><div class="sub">{{ t.members or 'No members listed' }}</div></div>
+  <div class="actions"><span class="pill score" style="font-size:16px;padding:6px 14px">{{ total }} pts</span></div></div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('edit') }}<h2>Edit team</h2></div>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+      <label>Name</label><input type="text" name="name" value="{{ t.name }}">
+      <label>Members</label><input type="text" name="members" value="{{ t.members }}">
+      <label>Lab account</label><input type="text" name="lab_user" value="{{ t.lab_user }}">
+      <label><input type="checkbox" name="hidden" {{ 'checked' if t.hidden }}> Hidden (test team, not on public leaderboard)</label>
+      <label><input type="checkbox" name="disabled" {{ 'checked' if t.disabled }}> Disabled (cannot log in)</label>
+      <p><button>Save</button></p></form>
+    <hr style="border-color:var(--border)">
+    <p>Scoreboard password: <code>{{ t.password_plain }}</code><br>Lab login: <code>{{ t.lab_user or '-' }}</code> / <code>{{ lab_pw or '-' }}</code></p>
+    <form method="post" class="row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reset_password">
+      <div><input type="text" name="password" placeholder="new password (blank = generate)"></div><div class="shrink"><button class="amber">Reset password</button></div></form>
+    <form method="post" data-confirm="Delete {{ t.name }} and all its progress? This cannot be undone." style="margin-top:14px"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="delete"><button class="red">Delete team</button></form>
+  </div>
+  <div class="card"><div class="card-head">{{ icon('activity') }}<h2>Score history</h2></div><div class="scroll">
+    <table><tr><th>Time</th><th>Event</th><th class="num">Pts</th></tr>
+    {% for e in events|reverse %}<tr><td>{{ e[1]|t }}</td><td>{{ e[3] }}</td><td class="num {{ 'ok' if e[2] > 0 else 'bad' }}">{{ '%+d'|format(e[2]) }}</td></tr>{% else %}<tr><td colspan="3" class="muted">Nothing yet.</td></tr>{% endfor %}
+    </table></div>
+    <h3 style="margin-top:16px">Solves</h3>
+    <table>{% for s in solves %}<tr><td>{{ s.at|t }}</td><td>{{ s.title }}</td><td class="num">{{ s.points }}</td>
+      <td><form method="post" class="inline" data-confirm="Remove this solve?"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove_solve">
+      <input type="hidden" name="challenge_id" value="{{ s.challenge_id }}"><button class="sm ghost">remove</button></form></td></tr>{% else %}<tr><td class="muted">None.</td></tr>{% endfor %}</table>
+    {% if adjustments %}<h3 style="margin-top:16px">Adjustments</h3><table>{% for a in adjustments %}<tr><td>{{ a.at|t }}</td><td>{{ a.reason }}</td><td class="num">{{ '%+d'|format(a.points) }}</td>
+      <td><form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_adjustment">
+      <input type="hidden" name="adj_id" value="{{ a.id }}"><button class="sm ghost">undo</button></form></td></tr>{% endfor %}</table>{% endif %}
+  </div>
+</div>
+<div class="cols">
+  <div class="card"><div class="card-head">{{ icon('send') }}<h2>Submissions</h2></div><div class="scroll" style="max-height:480px"><table class="nowrap"><tr><th>Time</th><th>Challenge</th><th>Submitted</th><th></th><th>IP</th></tr>
+    {% for s in subs %}<tr><td>{{ s.at|t }}</td><td>{{ s.title }}</td><td class="mono">{{ s.submitted }}</td><td><span class="{{ 'tag-ok' if s.correct else 'tag-bad' }}">{{ '✔' if s.correct else '✘' }}</span></td><td class="mono">{{ s.ip }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">None.</td></tr>{% endfor %}</table></div></div>
+  <div class="card"><div class="card-head">{{ icon('key') }}<h2>Logins</h2></div><div class="scroll" style="max-height:480px"><table class="nowrap"><tr><th>Time</th><th>Result</th><th>IP</th><th>Browser</th></tr>
+    {% for l in logins %}<tr><td>{{ l.at|t(true) }}</td><td><span class="{{ 'tag-ok' if l.success else 'tag-bad' }}">{{ 'success' if l.success else 'failed' }}</span></td><td class="mono">{{ l.ip }}</td><td class="muted ua" title="{{ l.user_agent }}">{{ l.user_agent }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Never logged in.</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}
